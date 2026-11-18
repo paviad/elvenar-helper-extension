@@ -10,10 +10,11 @@ import { Quest } from '../model/quest';
 import { SeasonalEvent } from '../model/seasonalEvent';
 import { UnlockedArea } from '../model/unlockedArea';
 import { ElvenarUserData } from '../model/userData';
-import { AccountData, FaQuest } from './Accounts';
+import { AccountData } from './Accounts';
 import { generateAccountId, getAccountBySessionId, putAccount } from './accountStore';
 import { extractCultureHelpState } from './extractCultureHelpState';
 import { extractWonderKp } from './extractWonderKp';
+import { mergeFaQuests } from './mergeFaQuests';
 
 interface StartupEffect {
   actionId: string;
@@ -69,21 +70,7 @@ export async function processCityData(untypedJson: unknown, sharedInfo: Extensio
 
   const questService = json.find((r) => r.requestClass === 'QuestService')?.responseData as Quest[] | undefined;
 
-  const faRequirements = questService
-    ? Object.fromEntries(
-        questService
-          .filter((r) => r.rewards?.length > 0 && r.successConditions?.length > 0)
-          .map((r, idx) => [
-            r.rewards[0].iconType,
-            {
-              id: idx,
-              badge: r.rewards[0].iconType,
-              maxProgress: r.successConditions[0].maxProgress,
-              currentProgress: r.successConditions[0].totalProgress || 0,
-            } satisfies FaQuest,
-          ]),
-      )
-    : {};
+  const faRequirements = mergeFaQuests({}, questService || []);
 
   const effectsService = json.find((r) => r.requestClass === 'EffectsService' && r.requestMethod === 'getAllSources')
     ?.responseData as
