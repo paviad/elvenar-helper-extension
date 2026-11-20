@@ -14,8 +14,8 @@ export function extractBadgesInProduction(
   cityLoadedAt: number,
   boostedGoods: Record<string, number>,
   faRequirements: Record<string, FaQuest>,
-  mmEnchantmentEnabled: boolean,
-  enchantmentBonus: number,
+  /** Magical Manufacturing's boost to the bracelet goods as a fraction, 0 when it is not assumed. */
+  mmBoost: number,
 ): Record<string, Record<number, number>> {
   const finishesAt = (r: CityEntity) => (r.stateAt ?? cityLoadedAt) + (r.state!.next_state_transition_in ?? 0) * 1000;
 
@@ -58,12 +58,12 @@ export function extractBadgesInProduction(
 
   const grpr2 = (badge: string) => {
     const prodPerBadge = faRequirements[badge]?.maxProgress || 1;
-    const mmBonusFactor = mmEnchantmentEnabled ? 1 + enchantmentBonus / 100 : 1;
+    const mmBonusFactor = 1 + mmBoost;
     return (acc: Record<number, number>, curr: ProductionBadgeInfo) => ({
       ...acc,
-      [curr.finishesAt]: Math.trunc(
-        (acc[curr.finishesAt] || 0) + (curr.productionAmount * 100 * mmBonusFactor) / prodPerBadge,
-      ),
+      // Kept fractional: cutting each building's share to a whole hundredth of a badge swallowed
+      // the few hundredths one Trade Center level adds, so neighbouring levels came out the same.
+      [curr.finishesAt]: (acc[curr.finishesAt] || 0) + (curr.productionAmount * 100 * mmBonusFactor) / prodPerBadge,
     });
   };
 

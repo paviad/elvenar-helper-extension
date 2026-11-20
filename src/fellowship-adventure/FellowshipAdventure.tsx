@@ -15,14 +15,15 @@ import FaProgress from './FaProgress';
 import { FaStockImport } from './FaStockImport';
 import { FaStockSidePanel } from './FaStockSidePanel';
 import { FaSummary } from './FaSummary';
+import { getMmPower, mmBoostAt, MmPower } from './magicalManufacturing';
 import { ProductionTimeline } from './ProductionTimeline';
 
+// Records saved before the Trade Center was counted also carry an `enchantmentBonus`, the
+// enchantment's strength as typed in by hand. It is ignored now that the strength is worked out.
 interface FaParameters {
   mmEnchantmentEnabled: boolean;
-  enchantmentBonus: number;
 }
 
-// Both settings share one storage key, so every write has to carry both values.
 async function persistFaParameters(accountId: string, faParameters: FaParameters): Promise<void> {
   try {
     await saveToStorage(`faParameters_${accountId}`, JSON.stringify(faParameters));
@@ -40,11 +41,14 @@ export function FellowshipAdventure() {
   const [endTime, setEndTime] = React.useState<number | undefined>(undefined);
 
   const [mmEnchantmentEnabled, setMmEnchantmentEnabled] = React.useState<boolean>(false);
-  const [enchantmentBonus, setEnchantmentBonus] = React.useState<number>(50);
-  // The badge maths feeds off both of the above, and reading them from storage is async.
-  // Without this gate the maths ran once with the defaults and again with the stored
-  // values, two overlapping async passes whose results landed in whichever order they
-  // finished — so the badge counts could settle on the wrong enchantment bonus.
+  const [mmPower, setMmPower] = React.useState<MmPower | undefined>(undefined);
+  // The Trade Center level picked on the slider, to see what another level would give. Until
+  // one is picked, and again on switching accounts, the city's own level is used.
+  const [tradeCenterLevelChoice, setTradeCenterLevelChoice] = React.useState<number | undefined>(undefined);
+  // The badge maths feeds off the toggle above, and reading it from storage is async.
+  // Without this gate the maths ran once with the default and again with the stored
+  // value, two overlapping async passes whose results landed in whichever order they
+  // finished — so the badge counts could settle on the wrong setting.
   const [paramsLoaded, setParamsLoaded] = React.useState(false);
 
   const accountId = useTabStore((state) => state.accountId);
@@ -67,6 +71,7 @@ export function FellowshipAdventure() {
 
     let cancelled = false;
     setParamsLoaded(false);
+    setTradeCenterLevelChoice(undefined);
 
     async function loadFaParameters() {
       try {
@@ -75,9 +80,8 @@ export function FellowshipAdventure() {
           return;
         }
         if (faParameters) {
-          const { mmEnchantmentEnabled, enchantmentBonus } = JSON.parse(faParameters) as FaParameters;
+          const { mmEnchantmentEnabled } = JSON.parse(faParameters) as FaParameters;
           setMmEnchantmentEnabled(mmEnchantmentEnabled);
-          setEnchantmentBonus(enchantmentBonus);
         }
       } catch (error) {
         /* ignore */
@@ -147,17 +151,20 @@ export function FellowshipAdventure() {
 
       const faRequirements = accountData.cityQuery.faRequirements;
 
+      const power = getMmPower(effects, entities.q);
+      const mmBoost = mmEnchantmentEnabled ? mmBoostAt(power, tradeCenterLevelChoice ?? power.tradeCenterLevel) : 0;
+
       const badgesInProduction = extractBadgesInProduction(
         accountData.cityQuery.cityEntities,
         accountData.cityQuery.timestamp,
         boostedGoods,
         faRequirements,
-        mmEnchantmentEnabled,
-        enchantmentBonus,
+        mmBoost,
       );
 
       const badges = accountData.cityQuery.badges;
 
+      setMmPower(power);
       setBadgesInProduction(badgesInProduction);
       setTimestamp(accountData.cityQuery.timestamp);
       setFaRequirements(faRequirements);
@@ -169,29 +176,22 @@ export function FellowshipAdventure() {
     return () => {
       cancelled = true;
     };
-  }, [accountId, accountData, mmEnchantmentEnabled, enchantmentBonus, paramsLoaded]);
+  }, [accountId, accountData, mmEnchantmentEnabled, tradeCenterLevelChoice, paramsLoaded]);
 
-  // State moves first and storage catches up: the slider calls this on every drag tick, so making
-  // the redraw wait on a storage round trip would make it feel like it was sticking.
+  // State moves first and storage catches up, so the redraw does not wait on a storage round trip.
   const handleToggleMmEnchantment = React.useCallback(
     (enabled: boolean) => {
       setMmEnchantmentEnabled(enabled);
       if (accountId) {
-        void persistFaParameters(accountId, { mmEnchantmentEnabled: enabled, enchantmentBonus });
+        void persistFaParameters(accountId, { mmEnchantmentEnabled: enabled });
       }
     },
-    [enchantmentBonus, accountId],
+    [accountId],
   );
 
-  const handleEnchantmentBonusChange = React.useCallback(
-    (bonus: number) => {
-      setEnchantmentBonus(bonus);
-      if (accountId) {
-        void persistFaParameters(accountId, { mmEnchantmentEnabled, enchantmentBonus: bonus });
-      }
-    },
-    [mmEnchantmentEnabled, accountId],
-  );
+  const cityTradeCenterLevel = mmPower?.tradeCenterLevel ?? 0;
+  const tradeCenterLevel = tradeCenterLevelChoice ?? cityTradeCenterLevel;
+  const mmBoostPercent = mmPower ? Math.round(mmBoostAt(mmPower, tradeCenterLevel) * 100) : undefined;
 
   const badgeList = Object.values(faRequirements)
     .sort((a, b) => a.id - b.id)
@@ -275,8 +275,10 @@ export function FellowshipAdventure() {
             <FaControlPanel
               mmEnchantmentEnabled={mmEnchantmentEnabled}
               onToggleMmEnchantment={handleToggleMmEnchantment}
-              enchantmentBonus={enchantmentBonus}
-              onEnchantmentBonusChange={handleEnchantmentBonusChange}
+              tradeCenterLevel={tradeCenterLevel}
+              cityTradeCenterLevel={cityTradeCenterLevel}
+              onTradeCenterLevelChange={setTradeCenterLevelChoice}
+              mmBoostPercent={mmBoostPercent}
             />
           </Box>
           <Box>

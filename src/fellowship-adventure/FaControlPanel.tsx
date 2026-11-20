@@ -1,30 +1,30 @@
 import React from 'react';
+import { TRADE_CENTER_MAX_LEVEL } from './magicalManufacturing';
 
 // --- Types ---
 interface FaControlPanelProps {
   mmEnchantmentEnabled: boolean;
   onToggleMmEnchantment: (enabled: boolean) => void;
-  enchantmentBonus: number;
-  onEnchantmentBonusChange: (value: number) => void;
+  /** The Elvenar Trade Center level the enchantment is reckoned at. */
+  tradeCenterLevel: number;
+  /** The Trade Center's level in the city, 0 without one. */
+  cityTradeCenterLevel: number;
+  onTradeCenterLevelChange: (level: number) => void;
+  /** The enchantment's whole boost in percent, once the city has been read. */
+  mmBoostPercent: number | undefined;
 }
 
 const FaControlPanel: React.FC<FaControlPanelProps> = ({
   mmEnchantmentEnabled,
   onToggleMmEnchantment,
-  enchantmentBonus,
-  onEnchantmentBonusChange,
+  tradeCenterLevel,
+  cityTradeCenterLevel,
+  onTradeCenterLevelChange,
+  mmBoostPercent,
 }) => {
-  // Handlers
-  const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onEnchantmentBonusChange(Number(e.target.value));
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let val = Number(e.target.value);
-    // Clamp values for safety
-    if (val > 100) val = 100;
-    if (val < 0) val = 0;
-    onEnchantmentBonusChange(val);
+  const handleLevelChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const level = Math.round(Number(e.target.value));
+    onTradeCenterLevelChange(Math.min(Math.max(Number.isFinite(level) ? level : 0, 0), TRADE_CENTER_MAX_LEVEL));
   };
 
   return (
@@ -38,8 +38,9 @@ const FaControlPanel: React.FC<FaControlPanelProps> = ({
         <div style={styles.row}>
           <div style={styles.labelGroup}>
             <span style={styles.labelText}>Assume MM Enchantment</span>
-            {/* UPDATED HINT HERE */}
-            <span style={styles.helperText}>Apply Magical Manufacturing</span>
+            <span style={styles.helperText}>
+              Apply Magical Manufacturing{mmBoostPercent !== undefined ? ` (+${mmBoostPercent}%)` : ''}
+            </span>
           </div>
 
           {/* Custom Toggle Switch */}
@@ -71,8 +72,23 @@ const FaControlPanel: React.FC<FaControlPanelProps> = ({
         {/* Slider Row */}
         <div style={styles.sliderRow}>
           <div style={styles.labelGroup}>
-            <span style={styles.labelText}>Enchantment Bonus</span>
-            <span style={styles.valueDisplay}>+{enchantmentBonus}%</span>
+            <span style={styles.labelText}>Elvenar Trade Center</span>
+            <span style={styles.valueDisplay}>{tradeCenterLevel ? `Level ${tradeCenterLevel}` : 'None'}</span>
+            <span style={styles.helperText}>
+              {cityTradeCenterLevel ? `Level ${cityTradeCenterLevel} in your city` : 'Not in your city'}
+              {tradeCenterLevel !== cityTradeCenterLevel && (
+                <>
+                  {' · '}
+                  <button
+                    type='button'
+                    style={styles.linkButton}
+                    onClick={() => onTradeCenterLevelChange(cityTradeCenterLevel)}
+                  >
+                    get level from city
+                  </button>
+                </>
+              )}
+            </span>
           </div>
 
           <div style={styles.controlsContainer}>
@@ -80,9 +96,9 @@ const FaControlPanel: React.FC<FaControlPanelProps> = ({
             <input
               type='range'
               min='0'
-              max='100'
-              value={enchantmentBonus}
-              onChange={handleSliderChange}
+              max={TRADE_CENTER_MAX_LEVEL}
+              value={tradeCenterLevel}
+              onChange={handleLevelChange}
               style={styles.slider}
             />
 
@@ -91,12 +107,11 @@ const FaControlPanel: React.FC<FaControlPanelProps> = ({
               <input
                 type='number'
                 min='0'
-                max='100'
-                value={enchantmentBonus}
-                onChange={handleInputChange}
+                max={TRADE_CENTER_MAX_LEVEL}
+                value={tradeCenterLevel}
+                onChange={handleLevelChange}
                 style={styles.numberInput}
               />
-              <span style={styles.inputAdornment}>%</span>
             </div>
           </div>
         </div>
@@ -153,6 +168,15 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: '12px',
     color: '#64748b',
     marginTop: '2px',
+  },
+  linkButton: {
+    background: 'none',
+    border: 'none',
+    padding: 0,
+    color: '#1a74d1',
+    cursor: 'pointer',
+    fontSize: '12px',
+    textDecoration: 'underline',
   },
   divider: {
     height: '1px',
@@ -239,12 +263,6 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 500,
     color: '#1e293b',
     textAlign: 'right',
-  },
-  inputAdornment: {
-    color: '#64748b',
-    fontSize: '12px',
-    fontWeight: 500,
-    marginLeft: '2px',
   },
 };
 

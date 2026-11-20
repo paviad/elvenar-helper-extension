@@ -1,3 +1,4 @@
+import { FaQuest } from '../elvenar/Accounts';
 import { CityEntity } from '../model/cityEntity';
 import { extractBadgesInProduction, mergeCloseFinishes } from './extractBadgesInProduction';
 
@@ -33,7 +34,7 @@ const workshop = (id: number, stateAt?: number): CityEntity =>
     },
   }) as unknown as CityEntity;
 
-const extract = (entities: CityEntity[]) => extractBadgesInProduction(entities, CITY_LOADED_AT, {}, {}, false, 0);
+const extract = (entities: CityEntity[]) => extractBadgesInProduction(entities, CITY_LOADED_AT, {}, {}, 0);
 
 describe('extractBadgesInProduction', () => {
   it('counts a building untouched since the city loaded from the load', () => {
@@ -72,7 +73,44 @@ describe('extractBadgesInProduction', () => {
 
     expect(result.badge_brewery).toEqual({ [CITY_LOADED_AT + 4 * HOUR + SECOND * 20]: 200 });
   });
+
+  it('tells apart enchantment strengths a few points apart', () => {
+    // Small bracelet shares, as in a city whose manufactories each make well under a badge: Trade
+    // Center levels 6 and 7 (+44% and +48%) once came out the same after per-building rounding.
+    const factories = [manufactory(1), manufactory(2), manufactory(3)];
+    const bracelets = (mmBoost: number) =>
+      Object.values(
+        extractBadgesInProduction(factories, CITY_LOADED_AT, {}, { golden_bracelet: BRACELET_QUEST }, mmBoost)
+          .golden_bracelet,
+      )[0];
+
+    expect(bracelets(0.94)).toBeCloseTo((3 * (20 * 100 * 1.94)) / 1000);
+    expect(bracelets(0.98)).toBeGreaterThan(bracelets(0.94));
+  });
 });
+
+const BRACELET_QUEST = { maxProgress: 1000 } as unknown as FaQuest;
+
+/** A level-2 marble manufactory making 20 marble, a fiftieth of a bracelet each. */
+const manufactory = (id: number): CityEntity =>
+  ({
+    ...workshop(id),
+    cityentity_id: 'G_Humans_FactoryStone_2',
+    level: 2,
+    state: {
+      __class__: 'ProducingVO',
+      next_state_transition_in: 3 * 60 * 60,
+      current_product: {
+        name: 'Marble',
+        asset_name: 'marble_1',
+        production_time: 3 * 60 * 60,
+        production_option: 1,
+        productionAmount: 20,
+        revenue: { resources: { marble: 20 } },
+        requiredResources: { resources: {} },
+      },
+    },
+  }) as unknown as CityEntity;
 
 describe('mergeCloseFinishes', () => {
   it('merges a run of finishes within a minute of its first', () => {

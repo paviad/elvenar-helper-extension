@@ -43,7 +43,7 @@ export function ProductionTimeline(props: {
           id: `${entry.id}-${idx++}`,
           title: spriteInfo.name,
           time: new Date(marker.time.getTime()),
-          value: marker.amount / 100,
+          value: Math.round(marker.amount) / 100,
           spriteX: spriteInfo.x * 26,
           spriteY: spriteInfo.y * 26,
         });
