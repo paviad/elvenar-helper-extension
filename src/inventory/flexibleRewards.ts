@@ -2,10 +2,10 @@ import { FlexibleReward } from '../model/flexibleReward';
 import { GoodDefinition } from '../model/goodDefinition';
 import { Reward } from '../model/tome';
 
-/** What a flexible reward is worked out from, all of it the player's. */
+/** What a flexible reward is worked out from. */
 export interface FlexibleRewardContext {
   flexibleRewards: FlexibleReward[];
-  /** The chapter the player is in now, which is what the game sizes the reward to - not the tome's. */
+  /** The chapter the reward is sized to: for a tome, the chapter it was won in, not the player's. */
   chapter: number | undefined;
   race: string | undefined;
   /** The player's boosted goods, as the city data lists them. */

@@ -256,10 +256,18 @@ describe('generateInventory', () => {
     expect(rows[7]).toMatchObject({ subtype: 'frog_mana_RSK', amount: 2, resaleResources: {} });
   });
 
-  it("shows a flexible reward as what it comes to at the player's chapter", async () => {
+  /** The tome, won in the given chapter, or with no chapter at all. */
+  function tomeWonIn(chapter: number | undefined): InventoryItem {
+    return {
+      ...tomeItem,
+      properties: chapter === undefined ? [] : [{ __class__: 'ChapterBasedInventoryItemPropertyVO', chapter }],
+    };
+  }
+
+  it("shows a flexible reward as what it comes to at the chapter the tome was won in, not the player's", async () => {
     jest.mocked(getAccountById).mockReturnValue({
-      inventoryItems: [tomeItem],
-      cityQuery: { chapter: 2, boostedGoods: ['marble'], cityEntities: [], userData: { race: 'elves' } },
+      inventoryItems: [tomeWonIn(2)],
+      cityQuery: { chapter: 1, boostedGoods: ['marble'], cityEntities: [], userData: { race: 'elves' } },
     } as unknown as AccountData);
 
     const rows = await inventoryRows({ tomeContents: 'all' });
@@ -270,10 +278,24 @@ describe('generateInventory', () => {
     ]);
   });
 
+  it("sizes a flexible reward to the player's chapter when the tome does not say which it was won in", async () => {
+    jest.mocked(getAccountById).mockReturnValue({
+      inventoryItems: [tomeWonIn(undefined)],
+      cityQuery: { chapter: 2, boostedGoods: ['marble'], cityEntities: [], userData: { race: 'elves' } },
+    } as unknown as AccountData);
+
+    const rows = await inventoryRows({ tomeContents: 'all' });
+
+    expect(rows.filter((r) => r.type === 'Choice (Tome)').map((r) => r.name)).toEqual([
+      `${(32000).toLocaleString()} Mana`,
+      'Blossom Temple Rune Shard',
+    ]);
+  });
+
   it('fills the boosted good into a flexible reward, and names a shard the game has no name for yet by its id', async () => {
     jest.mocked(getAccountById).mockReturnValue({
-      inventoryItems: [tomeItem],
-      cityQuery: { chapter: 1, boostedGoods: ['marble'], cityEntities: [], userData: { race: 'elves' } },
+      inventoryItems: [tomeWonIn(1)],
+      cityQuery: { chapter: 2, boostedGoods: ['marble'], cityEntities: [], userData: { race: 'elves' } },
     } as unknown as AccountData);
 
     const rows = await inventoryRows({ tomeContents: 'all' });

@@ -48,7 +48,7 @@ export function resolveTomeBuildingId(subType: string, chapter: number | undefin
 }
 
 /**
- * A flexible reward is a good the game sizes to the player's chapter when the tome is opened,
+ * A flexible reward is a good the game sizes to the tome's chapter when the tome is opened,
  * so the tome itself says only which good, and a multiplier: `frog_mana_RSK` x10. The good is
  * read off the subtype; undefined when the subtype does not follow that pattern.
  */

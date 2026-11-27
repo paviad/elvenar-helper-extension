@@ -54,7 +54,8 @@ export async function generateInventory(accountId: string, { tomeContents }: Gen
   const goods = tomeContents === 'all' ? await getGoodDefinitions() : [];
   const goodsNames = Object.fromEntries(goods.map(({ id, name }) => [id, name]));
 
-  // A tome's flexible reward is sized to the chapter the player is in now.
+  // A tome's flexible reward is sized to the chapter the tome was won in; the player's own
+  // chapter stands in for a tome that does not say.
   const flexibleRewardContext: FlexibleRewardContext = {
     flexibleRewards: tomeContents === 'all' ? await getFlexibleRewards() : [],
     chapter: accountData.cityQuery?.chapter,
@@ -217,15 +218,17 @@ export async function generateInventory(accountId: string, { tomeContents }: Gen
   /**
    * A row for each reward of a tome that is not a building. Each counts one pick, as the
    * tome offers it - 4 Royal Restoration - so a row's amount is the number of tomes. A
-   * flexible reward is shown as what it comes to at the player's chapter; until the game has
-   * described it, by the multiplier the tome names it with.
+   * flexible reward is shown as what it comes to at the chapter the tome was won in, as the
+   * game offers it - a Tome of Great Wonders won in chapter 24 opens for chapter 24's wonders
+   * after the player has moved on to 25; until the game has described it, by the multiplier
+   * the tome names it with.
    */
-  function getTomeRewardRows(tomeItem: InventoryItem, tome: Tome): InventoryItem[] {
+  function getTomeRewardRows(tomeItem: InventoryItem, tome: Tome, chapter: number | undefined): InventoryItem[] {
+    const context = { ...flexibleRewardContext, chapter: chapter ?? flexibleRewardContext.chapter };
     return (tome.rewards ?? [])
       .filter((reward) => !isBuildingReward(reward))
       .map((offered) => {
-        const resolved =
-          offered.type === 'flexible_reward' ? resolveFlexibleReward(offered, flexibleRewardContext) : undefined;
+        const resolved = offered.type === 'flexible_reward' ? resolveFlexibleReward(offered, context) : undefined;
         const reward = resolved ?? offered;
         const amount = reward.amount ?? 1;
         const fragments = reward.type === 'item' ? Number(itemsDictionary[reward.subType]?.spellFragments) || 0 : 0;
@@ -287,7 +290,9 @@ export async function generateInventory(accountId: string, { tomeContents }: Gen
       return [row];
     }
     const buildingRows = getTomeBuildingRows(r, tome, row.chapter);
-    return tomeContents === 'all' ? [row, ...buildingRows, ...getTomeRewardRows(r, tome)] : [row, ...buildingRows];
+    return tomeContents === 'all'
+      ? [row, ...buildingRows, ...getTomeRewardRows(r, tome, row.chapter)]
+      : [row, ...buildingRows];
   });
 
   const sortedKeys = Array.from(keysSet).sort((a, b) => {
