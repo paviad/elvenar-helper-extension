@@ -16,6 +16,13 @@ const commonOptimization = (env) => ({
   chunkIds: 'deterministic',
 });
 
+/**
+ * None of our own code is split out of the script injected into the game page: what it shares with
+ * the overlay (the matchers, mostly) is copied into both. Left to webpack, that code moves to a
+ * chunk of its own once it passes webpack's size limit for one, and the manifest does not load it.
+ */
+const notInjected = (chunk) => chunk.name !== 'elvenassist-inject';
+
 const splitChunks = {
   chunks: 'all',
   cacheGroups: {
@@ -44,6 +51,7 @@ const splitChunks = {
           .map((name) => name.replace(/^elvenassist-/, ''))
           .sort()
           .join('-'),
+      chunks: notInjected,
       minChunks: 2,
       priority: -20,
       reuseExistingChunk: true,
