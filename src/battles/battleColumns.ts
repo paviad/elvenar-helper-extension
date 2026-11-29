@@ -87,10 +87,13 @@ export const goodLabel = (labels: LabelContext, good: string | undefined) =>
   good ? labels.goodsNames[good] || humanise(good) : undefined;
 export const buildingLabel = (labels: LabelContext, id: string | undefined) =>
   id ? labels.buildingNames[id] || id : undefined;
-export const rewardLabel = (labels: LabelContext, reward: Pick<BattleReward, 'type' | 'subType'>) =>
-  reward.subType
+export const rewardLabel = (labels: LabelContext, reward: Pick<BattleReward, 'type' | 'subType'>) => {
+  // The game files ranking points under a "global" subtype, which says nothing to the player.
+  if (reward.type === 'ranking' && (!reward.subType || reward.subType === 'global')) return 'Ranking points';
+  return reward.subType
     ? `${humanise(reward.type)}: ${labels.goodsNames[reward.subType] || humanise(reward.subType)}`
     : humanise(reward.type);
+};
 
 /** Signed coordinates written with a real minus sign, as the game's own labels are. */
 const signed = (n: number) => (n < 0 ? `−${-n}` : String(n));
@@ -153,18 +156,20 @@ const maxListedBoost = (record: BattleRecord, action: string) =>
 export const boostName = (labels: LabelContext, boost: BattleRecord['boosts'][number]) =>
   boost.name || buildingLabel(labels, boost.origin) || humanise(boost.action);
 
-const formatPercent = (value: number | undefined) => (value === undefined ? '' : `${value > 0 ? '+' : ''}${value}%`);
+/** Boosts are written with their sign; losses are not, since a plus would read as a gain. */
+const formatPercent = (value: number | undefined, signed: boolean) =>
+  value === undefined ? '' : `${signed && value > 0 ? '+' : ''}${value}%`;
 const percentColumn = (
   key: string,
   label: string,
   value: (record: BattleRecord) => number | undefined,
-  defaultVisible?: boolean,
+  { signed = false, defaultVisible }: { signed?: boolean; defaultVisible?: boolean } = {},
 ): BattleColumn => ({
   key,
   label,
   type: 'number',
   value,
-  format: (record) => formatPercent(value(record)),
+  format: (record) => formatPercent(value(record), signed),
   defaultVisible,
 });
 
@@ -230,7 +235,7 @@ export const BATTLE_COLUMNS: BattleColumn[] = [
   { key: 'killed', label: 'Your dead', type: 'number', value: (r) => sum(r.player, unitsKilled) },
   { key: 'healed', label: 'Healed', type: 'number', value: (r) => sum(r.player, (u) => u.healed) },
   { key: 'lost', label: 'You lost', type: 'number', value: lostOf, defaultVisible: true },
-  percentColumn('lossPercent', 'Your loss %', lossPercent, true),
+  percentColumn('lossPercent', 'Your loss %', lossPercent, { defaultVisible: true }),
   { key: 'enemyUnits', label: 'Enemy units', type: 'number', value: enemySentOf, defaultVisible: true },
   { key: 'enemyKilled', label: 'Enemy lost', type: 'number', value: enemyLostOf, defaultVisible: true },
   percentColumn('enemyLossPercent', 'Enemy loss %', enemyLossPercent),
@@ -246,8 +251,11 @@ export const BATTLE_COLUMNS: BattleColumn[] = [
     type: 'multi',
     value: (r) => distinct(r.boosts.map((b) => SOURCE_LABELS[b.source] ?? b.source)),
   },
-  percentColumn('attackBoost', 'Attack boost', (r) => maxListedBoost(r, STRENGTH), true),
-  percentColumn('hpBoost', 'HP boost (listed)', (r) => maxListedBoost(r, HEALTH)),
+  percentColumn('attackBoost', 'Attack boost', (r) => maxListedBoost(r, STRENGTH), {
+    signed: true,
+    defaultVisible: true,
+  }),
+  percentColumn('hpBoost', 'HP boost (listed)', (r) => maxListedBoost(r, HEALTH), { signed: true }),
   percentColumn(
     'observedHp',
     'HP boost (observed)',
@@ -255,7 +263,7 @@ export const BATTLE_COLUMNS: BattleColumn[] = [
       const observed = maxOf(r.player.map(observedHealthBoost));
       return observed === undefined ? undefined : percent(observed);
     },
-    true,
+    { signed: true, defaultVisible: true },
   ),
   {
     key: 'rewards',

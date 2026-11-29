@@ -1,7 +1,7 @@
 import React from 'react';
 import DownloadIcon from '@mui/icons-material/Download';
 import ViewColumnIcon from '@mui/icons-material/ViewColumn';
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { Alert, Box, Button, Paper, Typography } from '@mui/material';
 import { getBuildings } from '../elvenar/getBuildings';
 import { getGoodsNames } from '../elvenar/getGoodsNames';
 import { useTabStore } from '../util/tabStore';
@@ -16,10 +16,13 @@ import {
   NO_LABELS,
   toCsv,
 } from './battleColumns';
+import { battlesText } from './battleFormat';
 import { ActiveFilterChips, ColumnChooser, FilterPopover } from './BattleLogFilters';
 import { BattleLogSummary } from './BattleLogSummary';
 import { BattleLogTable } from './BattleLogTable';
+import { CrossedSwords } from './BattleLogVisuals';
 import { summarise } from './battleSummary';
+import { BANNER_GRADIENT, HAIRLINE } from './battleTheme';
 import { useBattleLog } from './useBattleLog';
 
 /** The viewer's own choice of columns, kept in this browser only. */
@@ -52,11 +55,56 @@ const download = (fileName: string, type: string, text: string) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-const Heading = () => (
-  <Typography variant='h4' sx={{ fontWeight: 'bold' }}>
-    Battle Log
-  </Typography>
+/** The banner across the top of the page, with the export buttons when there is something to export. */
+const Banner = ({ count, children }: { count?: string; children?: React.ReactNode }) => (
+  <Paper
+    elevation={0}
+    sx={{
+      position: 'relative',
+      overflow: 'hidden',
+      mb: 2,
+      px: { xs: 2, sm: 3 },
+      py: 2.5,
+      borderRadius: 3,
+      color: '#fff',
+      background: BANNER_GRADIENT,
+      display: 'flex',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 2,
+    }}
+  >
+    {/* A faint oversized emblem behind the text, so the banner is not a flat block of colour. */}
+    <Box sx={{ position: 'absolute', right: -24, top: -36, opacity: 0.07, pointerEvents: 'none' }} aria-hidden='true'>
+      <CrossedSwords size={180} />
+    </Box>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexGrow: 1, minWidth: 0 }}>
+      <CrossedSwords size={40} />
+      <Box sx={{ minWidth: 0 }}>
+        <Typography variant='h4' component='h1' sx={{ fontWeight: 700, lineHeight: 1.15 }}>
+          Battle Log
+        </Typography>
+        <Typography variant='body2' sx={{ color: 'rgba(255,255,255,0.75)' }}>
+          Every fight you fight, with the troops, the place and the boosts
+          {count && (
+            <Box component='span' sx={{ color: '#fff', fontWeight: 600 }}>
+              {' · '}
+              {count}
+            </Box>
+          )}
+        </Typography>
+      </Box>
+    </Box>
+    {children && <Box sx={{ display: 'flex', gap: 1, position: 'relative' }}>{children}</Box>}
+  </Paper>
 );
+
+const bannerButtonSx = {
+  color: '#fff',
+  borderColor: 'rgba(255,255,255,0.45)',
+  textTransform: 'none',
+  '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.10)' },
+} as const;
 
 export const BattleLogMain = () => {
   const accountId = useTabStore((state) => state.accountId);
@@ -95,7 +143,7 @@ export const BattleLogMain = () => {
   if (!accountId || !records) {
     return (
       <Box sx={{ p: 3, mx: '5%' }}>
-        <Heading />
+        <Banner />
       </Box>
     );
   }
@@ -103,9 +151,7 @@ export const BattleLogMain = () => {
   if (!records.length) {
     return (
       <Box sx={{ p: 3, mx: '10%' }}>
-        <Box sx={{ mb: 2 }}>
-          <Heading />
-        </Box>
+        <Banner count={battlesText(0)} />
         <Alert severity='info'>
           No battles recorded for this city yet. Every fight you fight in the game from now on is recorded here: in
           tournaments, on the world map and in the spire. Fights from before cannot be recovered.
@@ -117,56 +163,76 @@ export const BattleLogMain = () => {
   const stamp = new Date().toISOString().slice(0, 10);
   const anyFilter = activeFilters(filters).length > 0;
 
-  return (
-    <Box sx={{ p: 3, mx: '2%' }}>
-      <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 2, mb: 2 }}>
-        <Heading />
+  const toolbar = (
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 1,
+        px: 1.5,
+        py: 1,
+        borderBottom: `1px solid ${HAIRLINE}`,
+      }}
+    >
+      <Button
+        size='small'
+        variant='outlined'
+        startIcon={<ViewColumnIcon />}
+        onClick={(e) => setChooserAnchor(e.currentTarget)}
+        sx={{ textTransform: 'none', borderColor: HAIRLINE, color: 'text.primary' }}
+      >
+        Columns and filters
+      </Button>
+      {anyFilter ? (
+        <ActiveFilterChips filters={filters} onOpen={openFilter} onRemove={(key) => setFilter(key, undefined)} />
+      ) : (
         <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-          {anyFilter ? `${filtered.length} of ${records.length} battles` : `${records.length} battles`}
+          Filter with the icon by a column&apos;s name, or click a row of the summary. Click a battle for its details.
         </Typography>
-      </Box>
+      )}
+      <Box sx={{ flexGrow: 1 }} />
+      <Typography variant='body2' sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+        {anyFilter
+          ? `${filtered.length.toLocaleString()} of ${battlesText(records.length)}`
+          : battlesText(records.length)}
+      </Typography>
+      {anyFilter && (
+        <Button size='small' onClick={() => setFilters({})} sx={{ textTransform: 'none' }}>
+          Clear filters
+        </Button>
+      )}
+    </Box>
+  );
 
-      <BattleLogSummary summary={summary} filters={filters} onFilters={setFilters} />
-
-      <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1 }}>
+  return (
+    <Box sx={{ p: { xs: 2, sm: 3 }, mx: { xs: 0, md: '2%' } }}>
+      <Banner count={battlesText(records.length)}>
         <Button
           size='small'
           variant='outlined'
-          startIcon={<ViewColumnIcon />}
-          onClick={(e) => setChooserAnchor(e.currentTarget)}
-        >
-          Columns and filters
-        </Button>
-        {anyFilter ? (
-          <>
-            <ActiveFilterChips filters={filters} onOpen={openFilter} onRemove={(key) => setFilter(key, undefined)} />
-            <Button size='small' onClick={() => setFilters({})}>
-              Clear filters
-            </Button>
-          </>
-        ) : (
-          <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-            Filter with the icon by a column&apos;s name, or click a row of the summary. Click a battle for its details.
-          </Typography>
-        )}
-        <Box sx={{ flexGrow: 1 }} />
-        <Button
-          size='small'
           startIcon={<DownloadIcon />}
+          sx={bannerButtonSx}
+          title='The battles shown, one row each with every column'
           onClick={() => download(`battle-log-${stamp}.csv`, 'text/csv', toCsv(filtered, labels))}
         >
           CSV
         </Button>
         <Button
           size='small'
+          variant='outlined'
           startIcon={<DownloadIcon />}
+          sx={bannerButtonSx}
+          title='The battles shown, with everything recorded'
           onClick={() =>
             download(`battle-log-${stamp}.json`, 'application/json', JSON.stringify(filtered, undefined, 2))
           }
         >
           JSON
         </Button>
-      </Box>
+      </Banner>
+
+      <BattleLogSummary summary={summary} filters={filters} onFilters={setFilters} />
 
       <BattleLogTable
         records={filtered}
@@ -174,6 +240,7 @@ export const BattleLogMain = () => {
         labels={labels}
         filters={filters}
         onOpenFilter={openFilter}
+        toolbar={toolbar}
       />
 
       <ColumnChooser

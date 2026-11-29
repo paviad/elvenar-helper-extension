@@ -4,6 +4,7 @@ import {
   filterRecords,
   formatCell,
   LabelContext,
+  rewardLabel,
   sortRecords,
   toCsv,
   valuesPresent,
@@ -108,6 +109,20 @@ describe('battle columns', () => {
     const ids = (asc: boolean) => sortRecords([none, late, first, early], 'round', asc, labels).map((r) => r.id);
     expect(ids(true)).toEqual(['first', 'early', 'late', 'none']);
     expect(ids(false)).toEqual(['late', 'early', 'first', 'none']);
+  });
+
+  it('writes losses without a sign and boosts with one', () => {
+    const record = makeRecord({
+      player: [makeUnit({ start: 10, end: 6 })],
+      enemy: [makeUnit({ slot: -6, start: 20, end: 0 })],
+    });
+    expect(formatCell(columnByKey('lossPercent')!, record, labels)).toBe('40%');
+    expect(formatCell(columnByKey('enemyLossPercent')!, record, labels)).toBe('100%');
+  });
+
+  it('names rewards plainly', () => {
+    expect(rewardLabel(labels, { type: 'ranking', subType: 'global' })).toBe('Ranking points');
+    expect(rewardLabel(labels, { type: 'good', subType: 'planks' })).toBe('Good: Planks');
   });
 
   it('writes a CSV line per fight', () => {

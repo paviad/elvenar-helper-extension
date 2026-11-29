@@ -1,20 +1,197 @@
 import React from 'react';
-import { Box, Paper, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, Typography } from '@mui/material';
+import BalanceIcon from '@mui/icons-material/Balance';
+import CancelIcon from '@mui/icons-material/Cancel';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import DiamondIcon from '@mui/icons-material/Diamond';
+import FlagIcon from '@mui/icons-material/Flag';
+import GpsFixedIcon from '@mui/icons-material/GpsFixed';
+import GroupsIcon from '@mui/icons-material/Groups';
+import HealingIcon from '@mui/icons-material/Healing';
+import HeartBrokenIcon from '@mui/icons-material/HeartBroken';
+import MilitaryTechIcon from '@mui/icons-material/MilitaryTech';
+import ShieldIcon from '@mui/icons-material/Shield';
+import SportsKabaddiIcon from '@mui/icons-material/SportsKabaddi';
+import {
+  Box,
+  Chip,
+  Paper,
+  Tab,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Tabs,
+  Tooltip,
+  Typography,
+} from '@mui/material';
 import { Filters } from './battleColumns';
+import { battlesText, compactNumber, exchangeRatio, formatExchangeRatio, percentText } from './battleFormat';
+import { FigureWithBar, MeterBar, RingMeter, tabularNums } from './BattleLogVisuals';
 import { BattleSummary, lossPercentOf, SummaryGroup, Tally, winPercent } from './battleSummary';
+import {
+  ACCENT_WIDTH,
+  ACTIVE_ACCENT,
+  ACTIVE_TINT,
+  GRIDLINE,
+  HAIRLINE,
+  HEADER_TINT,
+  STATUS,
+  SUMMARY_BAR_HEIGHT,
+} from './battleTheme';
 
-const percentText = (value: number | undefined) => (value === undefined ? '' : `${value}%`);
+type IconType = typeof ShieldIcon;
 
-const Figure = ({ label, value }: { label: string; value: React.ReactNode }) => (
-  <Box sx={{ minWidth: 70 }}>
-    <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block' }}>
-      {label}
+const enemyLossPercentOf = (t: Tally) =>
+  t.enemyUnits ? Math.round((t.enemyLost / t.enemyUnits) * 1000) / 10 : undefined;
+
+/** A figure that may be compacted, with the full figure a hover away when it was. */
+const BigFigure = ({ value }: { value: number }) => {
+  const compact = compactNumber(value);
+  const full = value.toLocaleString();
+  const text = (
+    <Typography component='span' sx={{ fontSize: 26, fontWeight: 600, lineHeight: 1.15, ...tabularNums }}>
+      {compact}
     </Typography>
-    <Typography variant='h6' sx={{ lineHeight: 1.2 }}>
-      {value}
-    </Typography>
+  );
+  return compact === full ? text : <Tooltip title={full}>{text}</Tooltip>;
+};
+
+const StatTile = ({
+  label,
+  icon: Icon,
+  children,
+  footer,
+}: {
+  label: string;
+  icon: IconType;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+}) => (
+  <Paper
+    variant='outlined'
+    sx={{ p: 1.5, borderColor: HAIRLINE, borderRadius: 3, display: 'flex', flexDirection: 'column', gap: 0.5 }}
+  >
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+      <Icon sx={{ fontSize: 16, color: 'text.disabled' }} />
+      <Typography variant='caption' sx={{ color: 'text.secondary', fontWeight: 500 }}>
+        {label}
+      </Typography>
+    </Box>
+    {children}
+    {footer && (
+      <Typography variant='caption' component='div' sx={{ color: 'text.secondary', ...tabularNums }}>
+        {footer}
+      </Typography>
+    )}
+  </Paper>
+);
+
+const Count = ({
+  icon: Icon,
+  colour,
+  value,
+  label,
+}: {
+  icon: IconType;
+  colour: string;
+  value: number;
+  label: string;
+}) => (
+  <Box component='span' title={label} sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}>
+    <Icon sx={{ fontSize: 13, color: colour }} />
+    {value.toLocaleString()} {label.toLowerCase()}
   </Box>
 );
+
+/** Your loss rate and the enemy's, one bar each, so the gap between them shows at a glance. */
+const LossComparison = ({ total }: { total: Tally }) => {
+  const rows = [
+    { label: 'You', value: lossPercentOf(total), colour: STATUS.critical },
+    { label: 'Enemy', value: enemyLossPercentOf(total), colour: STATUS.good },
+  ];
+  return (
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto', columnGap: 0.75, rowGap: 0.25, mt: 0.5 }}>
+      {rows.map((row) => (
+        <React.Fragment key={row.label}>
+          <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+            {row.label}
+          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            <MeterBar percent={row.value} colour={row.colour} height={SUMMARY_BAR_HEIGHT} width='100%' />
+          </Box>
+          <Typography variant='caption' sx={{ color: 'text.primary', textAlign: 'right', ...tabularNums }}>
+            {percentText(row.value) || '—'} lost
+          </Typography>
+        </React.Fragment>
+      ))}
+    </Box>
+  );
+};
+
+const StatTiles = ({ total }: { total: Tally }) => {
+  const ratio = exchangeRatio(total.enemyLost, total.unitsLost);
+  return (
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 1.5 }}>
+      <StatTile label='Battles' icon={SportsKabaddiIcon}>
+        <BigFigure value={total.fights} />
+      </StatTile>
+      <StatTile label='Win rate' icon={MilitaryTechIcon}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          <RingMeter percent={winPercent(total)} size={60} />
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              fontSize: 12,
+              color: 'text.secondary',
+              ...tabularNums,
+            }}
+          >
+            <Count icon={CheckCircleIcon} colour={STATUS.good} value={total.won} label='Won' />
+            <Count icon={CancelIcon} colour={STATUS.critical} value={total.lost} label='Lost' />
+            <Count icon={FlagIcon} colour={STATUS.neutral} value={total.surrendered} label='Surrendered' />
+          </Box>
+        </Box>
+      </StatTile>
+      <StatTile label='Units sent' icon={GroupsIcon} footer={`${compactNumber(total.enemyUnits)} enemy units faced`}>
+        <BigFigure value={total.sent} />
+      </StatTile>
+      <StatTile label='Your dead' icon={HeartBrokenIcon} footer='Before healing'>
+        <BigFigure value={total.killed} />
+      </StatTile>
+      <StatTile label='Healed' icon={HealingIcon}>
+        <BigFigure value={total.healed} />
+      </StatTile>
+      <StatTile label='Your losses' icon={ShieldIcon} footer={`${percentText(lossPercentOf(total)) || '—'} of sent`}>
+        <BigFigure value={total.unitsLost} />
+      </StatTile>
+      <StatTile
+        label='Enemy losses'
+        icon={GpsFixedIcon}
+        footer={`${percentText(enemyLossPercentOf(total)) || '—'} of their units`}
+      >
+        <BigFigure value={total.enemyLost} />
+      </StatTile>
+      <StatTile label='Exchange ratio' icon={BalanceIcon}>
+        <Tooltip title='Enemy units lost for each unit of yours lost'>
+          <Typography component='span' sx={{ fontSize: 26, fontWeight: 600, lineHeight: 1.15, ...tabularNums }}>
+            {formatExchangeRatio(ratio)}
+          </Typography>
+        </Tooltip>
+        {ratio === Infinity && (
+          <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+            No losses
+          </Typography>
+        )}
+        <LossComparison total={total} />
+      </StatTile>
+      <StatTile label='Revive cost' icon={DiamondIcon} footer='Diamonds'>
+        <BigFigure value={total.reviveCost} />
+      </StatTile>
+    </Box>
+  );
+};
 
 /** Whether the table already shows exactly this group's filters. */
 const isApplied = (filters: Filters, group: SummaryGroup) =>
@@ -40,6 +217,19 @@ const TABS: { key: keyof BattleSummary; label: string; groupLabel: string; note?
   { key: 'byDay', label: 'Days', groupLabel: 'Day' },
 ];
 
+const HEADINGS = [
+  'Fights',
+  'Won',
+  'Win %',
+  'Sent',
+  'Healed',
+  'You lost',
+  'Your loss %',
+  'Enemy units',
+  'Enemy lost',
+  'Revive cost',
+];
+
 const GroupTable = ({
   groups,
   groupLabel,
@@ -58,36 +248,54 @@ const GroupTable = ({
       </Typography>
     );
   }
-  const cells = (t: Tally) => [
-    t.fights,
-    t.won,
-    percentText(winPercent(t)),
-    t.sent.toLocaleString(),
-    t.healed.toLocaleString(),
-    t.unitsLost.toLocaleString(),
-    percentText(lossPercentOf(t)),
-    t.enemyUnits.toLocaleString(),
-    t.enemyLost.toLocaleString(),
-    t.reviveCost.toLocaleString(),
-  ];
+  const cells = (t: Tally): React.ReactNode[] => {
+    const win = winPercent(t);
+    const loss = lossPercentOf(t);
+    return [
+      t.fights.toLocaleString(),
+      t.won.toLocaleString(),
+      <FigureWithBar
+        key='win'
+        text={percentText(win)}
+        percent={win}
+        colour={STATUS.good}
+        height={SUMMARY_BAR_HEIGHT}
+      />,
+      t.sent.toLocaleString(),
+      t.healed.toLocaleString(),
+      t.unitsLost.toLocaleString(),
+      <FigureWithBar
+        key='loss'
+        text={percentText(loss)}
+        percent={loss}
+        colour={STATUS.critical}
+        height={SUMMARY_BAR_HEIGHT}
+      />,
+      t.enemyUnits.toLocaleString(),
+      t.enemyLost.toLocaleString(),
+      t.reviveCost.toLocaleString(),
+    ];
+  };
   return (
     <Box sx={{ maxHeight: 360, overflow: 'auto' }}>
-      <Table size='small' stickyHeader sx={{ '& td, & th': { py: 0.25 } }}>
+      <Table
+        size='small'
+        stickyHeader
+        sx={{
+          '& td, & th': { py: 0.5, borderColor: GRIDLINE, whiteSpace: 'nowrap' },
+          '& td': { ...tabularNums },
+          '& th': {
+            bgcolor: HEADER_TINT,
+            fontWeight: 600,
+            fontSize: 12,
+            color: 'text.secondary',
+            borderBottomColor: HAIRLINE,
+          },
+        }}
+      >
         <TableHead>
           <TableRow>
-            {[
-              groupLabel,
-              'Fights',
-              'Won',
-              'Win %',
-              'Sent',
-              'Healed',
-              'You lost',
-              'Your loss %',
-              'Enemy units',
-              'Enemy lost',
-              'Revive cost',
-            ].map((h, i) => (
+            {[groupLabel, ...HEADINGS].map((h, i) => (
               <TableCell key={h} align={i ? 'right' : 'left'}>
                 {h}
               </TableCell>
@@ -101,11 +309,22 @@ const GroupTable = ({
               <TableRow
                 key={group.key}
                 hover
+                selected={applied}
                 onClick={() => onApply(group, applied)}
                 title={applied ? 'Show all again' : 'Show only these battles'}
-                sx={{ cursor: 'pointer', bgcolor: applied ? 'action.selected' : undefined }}
+                sx={{
+                  cursor: 'pointer',
+                  '&.Mui-selected, &.Mui-selected:hover': { bgcolor: ACTIVE_TINT },
+                }}
               >
-                <TableCell>{group.label}</TableCell>
+                <TableCell
+                  sx={{
+                    fontWeight: applied ? 600 : undefined,
+                    boxShadow: applied ? `inset ${ACCENT_WIDTH}px 0 0 ${ACTIVE_ACCENT}` : undefined,
+                  }}
+                >
+                  {group.label}
+                </TableCell>
                 {cells(group.tally).map((cell, i) => (
                   <TableCell key={i} align='right'>
                     {cell}
@@ -142,46 +361,57 @@ export const BattleLogSummary = ({
   };
 
   return (
-    <Paper variant='outlined' sx={{ mb: 2 }}>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, p: 2, pb: 1 }}>
-        <Figure label='Battles' value={total.fights.toLocaleString()} />
-        <Figure label='Won' value={total.won.toLocaleString()} />
-        <Figure label='Lost' value={total.lost.toLocaleString()} />
-        <Figure label='Surrendered' value={total.surrendered.toLocaleString()} />
-        <Figure label='Win %' value={percentText(winPercent(total)) || '-'} />
-        <Figure label='Units sent' value={total.sent.toLocaleString()} />
-        <Figure label='Killed' value={total.killed.toLocaleString()} />
-        <Figure label='Healed' value={total.healed.toLocaleString()} />
-        <Figure label='You lost' value={total.unitsLost.toLocaleString()} />
-        <Figure label='Your loss %' value={percentText(lossPercentOf(total)) || '-'} />
-        <Figure label='Enemy units' value={total.enemyUnits.toLocaleString()} />
-        <Figure label='Enemy lost' value={total.enemyLost.toLocaleString()} />
-        <Figure label='Revive cost' value={total.reviveCost.toLocaleString()} />
-      </Box>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 2 }}>
+      <StatTiles total={total} />
+
       {summary.rewards.length > 0 && (
-        <Typography variant='body2' sx={{ px: 2, pb: 1 }}>
-          <Box component='span' sx={{ color: 'text.secondary' }}>
-            Rewards:
-          </Box>{' '}
-          {summary.rewards.map((r) => `${r.amount.toLocaleString()} ${r.label}`).join(' · ')}
-        </Typography>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75 }}>
+          <Typography variant='caption' sx={{ color: 'text.secondary', fontWeight: 500, mr: 0.5 }}>
+            Rewards
+          </Typography>
+          {summary.rewards.map((r) => (
+            <Tooltip key={`${r.type}|${r.subType ?? ''}`} title={`From ${battlesText(r.fights)}`}>
+              <Chip
+                size='small'
+                variant='outlined'
+                sx={{ borderColor: HAIRLINE, bgcolor: '#fff', ...tabularNums }}
+                label={
+                  <>
+                    <Box component='span' sx={{ fontWeight: 600 }}>
+                      {r.amount.toLocaleString()}
+                    </Box>{' '}
+                    {r.label}
+                  </>
+                }
+              />
+            </Tooltip>
+          ))}
+        </Box>
       )}
-      <Tabs value={tab} onChange={(_, next: number) => setTab(next)} variant='scrollable' sx={{ px: 1 }}>
-        {TABS.map((t) => (
-          <Tab key={t.key} label={t.label} sx={{ minHeight: 40, py: 0.5 }} />
-        ))}
-      </Tabs>
-      <GroupTable
-        groups={summary[shown.key] as SummaryGroup[]}
-        groupLabel={shown.groupLabel}
-        filters={filters}
-        onApply={apply}
-      />
-      {shown.note && (
-        <Typography variant='caption' component='p' sx={{ color: 'text.secondary', px: 2, py: 1 }}>
-          {shown.note}
-        </Typography>
-      )}
-    </Paper>
+
+      <Paper variant='outlined' sx={{ borderColor: HAIRLINE, borderRadius: 3, overflow: 'hidden' }}>
+        <Tabs
+          value={tab}
+          onChange={(_, next: number) => setTab(next)}
+          variant='scrollable'
+          sx={{ px: 1, borderBottom: `1px solid ${HAIRLINE}`, minHeight: 40 }}
+        >
+          {TABS.map((t) => (
+            <Tab key={t.key} label={t.label} sx={{ minHeight: 40, py: 0.5, textTransform: 'none', fontWeight: 600 }} />
+          ))}
+        </Tabs>
+        <GroupTable
+          groups={summary[shown.key] as SummaryGroup[]}
+          groupLabel={shown.groupLabel}
+          filters={filters}
+          onApply={apply}
+        />
+        {shown.note && (
+          <Typography variant='caption' component='p' sx={{ color: 'text.secondary', px: 2, py: 1 }}>
+            {shown.note}
+          </Typography>
+        )}
+      </Paper>
+    </Box>
   );
 };

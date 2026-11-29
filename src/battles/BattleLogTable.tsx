@@ -15,18 +15,13 @@ import {
   TableRow,
   TableSortLabel,
 } from '@mui/material';
-import {
-  BattleColumn,
-  Filters,
-  formatCell,
-  isFilterActive,
-  isNumericColumn,
-  LabelContext,
-  sortRecords,
-} from './battleColumns';
+import { BattleColumn, Filters, isFilterActive, isNumericColumn, LabelContext, sortRecords } from './battleColumns';
+import { renderCell } from './BattleLogCells';
 import { BattleLogDetails } from './BattleLogDetails';
 import { FilterButton } from './BattleLogFilters';
+import { tabularNums } from './BattleLogVisuals';
 import { BattleRecord } from './battleRecord';
+import { ACCENT_WIDTH, GRIDLINE, HAIRLINE, HEADER_TINT, outcomeColour } from './battleTheme';
 
 const ROWS_PER_PAGE = 50;
 
@@ -37,15 +32,29 @@ interface BattleLogTableProps {
   labels: LabelContext;
   filters: Filters;
   onOpenFilter: (element: HTMLElement, key: string) => void;
+  /** The row of controls above the table. */
+  toolbar?: React.ReactNode;
 }
 
-const outcomeColour = (outcome: BattleRecord['outcome']) => (outcome === 'won' ? 'success.main' : 'error.main');
+const alignOf = (column: BattleColumn) => (isNumericColumn(column) && column.type !== 'date' ? 'right' : 'left');
 
-export const BattleLogTable = ({ records, columns, labels, filters, onOpenFilter }: BattleLogTableProps) => {
+export const BattleLogTable = ({ records, columns, labels, filters, onOpenFilter, toolbar }: BattleLogTableProps) => {
   const [sortKey, setSortKey] = React.useState('at');
   const [ascending, setAscending] = React.useState(false);
   const [page, setPage] = React.useState(0);
   const [open, setOpen] = React.useState<ReadonlySet<string>>(new Set());
+
+  // The table is usually wider than the page and scrolls sideways; a fight's details are kept to
+  // the part in view, so both armies show side by side without scrolling.
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const [visibleWidth, setVisibleWidth] = React.useState<number>();
+  React.useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const observer = new ResizeObserver(() => setVisibleWidth(container.clientWidth));
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
 
   const sorted = React.useMemo(
     () => sortRecords(records, sortKey, ascending, labels),
@@ -71,18 +80,30 @@ export const BattleLogTable = ({ records, columns, labels, filters, onOpenFilter
   };
 
   return (
-    <Paper variant='outlined'>
-      <TableContainer>
-        <Table size='small' sx={{ '& td, & th': { px: 1 } }}>
+    <Paper variant='outlined' sx={{ borderColor: HAIRLINE, borderRadius: 3, overflow: 'hidden' }}>
+      {toolbar}
+      {/* A bounded height keeps the header in view while the rows scroll under it. */}
+      <TableContainer ref={containerRef} sx={{ maxHeight: '75vh' }}>
+        <Table
+          size='small'
+          stickyHeader
+          sx={{
+            '& td, & th': { px: 1, borderColor: GRIDLINE },
+            '& td': { ...tabularNums },
+            '& th': {
+              bgcolor: HEADER_TINT,
+              fontWeight: 600,
+              fontSize: 12,
+              color: 'text.secondary',
+              borderBottomColor: HAIRLINE,
+            },
+          }}
+        >
           <TableHead>
             <TableRow>
               <TableCell padding='checkbox' />
               {columns.map((column) => (
-                <TableCell
-                  key={column.key}
-                  align={isNumericColumn(column) && column.type !== 'date' ? 'right' : 'left'}
-                  sx={{ whiteSpace: 'nowrap' }}
-                >
+                <TableCell key={column.key} align={alignOf(column)} sx={{ whiteSpace: 'nowrap' }}>
                   <TableSortLabel
                     active={sortKey === column.key}
                     direction={sortKey === column.key && !ascending ? 'desc' : 'asc'}
@@ -108,7 +129,12 @@ export const BattleLogTable = ({ records, columns, labels, filters, onOpenFilter
                     onClick={() => toggleOpen(record.id)}
                     sx={{ cursor: 'pointer', '& > td': { borderBottom: expanded ? 'unset' : undefined } }}
                   >
-                    <TableCell padding='checkbox'>
+                    <TableCell
+                      padding='checkbox'
+                      sx={{
+                        boxShadow: `inset ${ACCENT_WIDTH}px 0 0 ${outcomeColour(record.outcome)}`,
+                      }}
+                    >
                       <IconButton size='small' title={expanded ? 'Hide the details' : 'Show the details'}>
                         {expanded ? (
                           <KeyboardArrowDownIcon fontSize='small' />
@@ -120,22 +146,34 @@ export const BattleLogTable = ({ records, columns, labels, filters, onOpenFilter
                     {columns.map((column) => (
                       <TableCell
                         key={column.key}
-                        align={isNumericColumn(column) && column.type !== 'date' ? 'right' : 'left'}
+                        align={alignOf(column)}
                         sx={{
                           whiteSpace: column.type === 'multi' ? 'normal' : 'nowrap',
-                          maxWidth: column.type === 'multi' ? 280 : undefined,
-                          color: column.key === 'outcome' ? outcomeColour(record.outcome) : undefined,
+                          maxWidth: column.type === 'multi' ? 320 : undefined,
                         }}
                       >
-                        {formatCell(column, record, labels)}
+                        {renderCell(column, record, labels)}
                       </TableCell>
                     ))}
                   </TableRow>
                   {expanded && (
                     <TableRow>
-                      <TableCell colSpan={columns.length + 1} sx={{ bgcolor: 'action.hover' }}>
+                      <TableCell
+                        colSpan={columns.length + 1}
+                        sx={{
+                          bgcolor: HEADER_TINT,
+                          boxShadow: `inset ${ACCENT_WIDTH}px 0 0 ${outcomeColour(record.outcome)}`,
+                        }}
+                      >
                         <Collapse in appear>
-                          <Box sx={{ overflowX: 'auto' }}>
+                          <Box
+                            sx={{
+                              position: 'sticky',
+                              left: 8,
+                              width: visibleWidth ? visibleWidth - 16 : undefined,
+                              overflowX: 'auto',
+                            }}
+                          >
                             <BattleLogDetails record={record} labels={labels} />
                           </Box>
                         </Collapse>
@@ -162,6 +200,7 @@ export const BattleLogTable = ({ records, columns, labels, filters, onOpenFilter
         onPageChange={(_, next) => setPage(next)}
         rowsPerPage={ROWS_PER_PAGE}
         rowsPerPageOptions={[ROWS_PER_PAGE]}
+        sx={{ borderTop: `1px solid ${HAIRLINE}` }}
       />
     </Paper>
   );
