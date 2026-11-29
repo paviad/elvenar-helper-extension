@@ -1,3 +1,4 @@
+import { BattleLogContext } from '../battles/battleCapture';
 import { CauldronBrew, CauldronEffectLevel } from '../cauldron/cauldronBrew';
 import { ArmyDetails } from '../model/armyDetails';
 import { Badges, Relics } from '../model/badges';
@@ -134,6 +135,12 @@ export interface AccountData {
 
   /** The world map as far as the game has told of it; absent until the map is first opened. */
   worldMap?: WorldMapState;
+
+  /**
+   * What the battle log needs to know of the fights in play and what they are fought with: the
+   * effects running, the tournament's provinces, the spire's floor. The log itself is stored apart.
+   */
+  battleLogContext?: BattleLogContext;
 }
 
 /** Where an account is stored, and the stamp each save writes beside it. */

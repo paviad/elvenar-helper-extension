@@ -3,6 +3,7 @@ import { createTheme, ThemeProvider } from '@mui/material';
 import { createRoot } from 'react-dom/client';
 import { createHashRouter, Navigate } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
+import { BattleLogMain } from '../battles/BattleLogMain';
 import { FellowshipAdventure } from '../fellowship-adventure/FellowshipAdventure';
 import { HelpPage } from '../help/HelpPage';
 import { HelperProvider } from '../helper/HelperContext';
@@ -24,6 +25,7 @@ const router = createHashRouter([
       // { path: 'trade', element: <TradeMain /> },
       { path: 'fellowship-adventure', element: <FellowshipAdventure /> },
       { path: 'world-map', element: <WorldMapMain /> },
+      { path: 'battles', element: <BattleLogMain /> },
       { path: 'help', element: <HelpPage /> },
       { path: '*', element: <Navigate to='/city' replace /> },
     ],

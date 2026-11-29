@@ -1,0 +1,113 @@
+import React from 'react';
+import FilterAltIcon from '@mui/icons-material/FilterAlt';
+import ShieldIcon from '@mui/icons-material/Shield';
+import TableChartIcon from '@mui/icons-material/TableChart';
+import { Box, Divider, List, ListItem, ListItemText, Typography } from '@mui/material';
+
+export const BattleLog = () => (
+  <Box>
+    <Typography variant='h4' gutterBottom>
+      Battle Log Guide
+    </Typography>
+    <Typography component='p' variant='body1' gutterBottom>
+      The Battle Log page keeps a record of every fight you fight in tournaments, on the world map and in the spire, so
+      you can see what worked, what it cost and what it paid.
+    </Typography>
+
+    <Divider sx={{ my: 2 }} />
+
+    <Typography variant='h6' gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <ShieldIcon color='primary' fontSize='small' /> What is recorded
+    </Typography>
+    <List dense disablePadding>
+      <ListItem>
+        <ListItemText
+          primary='Each fight'
+          secondary='When and where it was fought (tournament province and round, world map province and encounter, or spire floor and point), whether you used Auto fight, Auto on the battle screen or played it by hand, and whether you won, lost or surrendered. A spire fight has one row per wave.'
+        />
+      </ListItem>
+      <ListItem>
+        <ListItemText
+          primary='Both armies'
+          secondary='Your troops with their levels and the enemy squads, how many units each squad started and ended with, how many died, and how many were healed straight after the fight. The table shows how many units each side lost, and the loss rate of each.'
+        />
+      </ListItem>
+      <ListItem>
+        <ListItemText
+          primary='The boosts that were running'
+          secondary='Ancient Wonders such as the Sanctuary and Needles of the Tempest, expiring buildings, potions, spire effects and evolving buildings, with their levels, values and time left.'
+        />
+      </ListItem>
+      <ListItem>
+        <ListItemText
+          primary='Attack and HP boosts'
+          secondary="The attack boosts shown are the ones the game lists as running: the game does not show the attack boost inside a fight. The observed HP boost is measured from the fight itself, by comparing your units' hitpoints with the unit type's own."
+        />
+      </ListItem>
+      <ListItem>
+        <ListItemText
+          primary='Rewards and revive cost'
+          secondary='What each fight paid and the diamonds the game asked to revive your losses. The game pays fights played on the battle screen only when the world map is next opened, so their rewards appear then.'
+        />
+      </ListItem>
+      <ListItem>
+        <ListItemText
+          primary='Per city, from now on'
+          secondary='The log is kept for each city separately and starts with the first fight after this version is installed. Fights from before cannot be recovered.'
+        />
+      </ListItem>
+    </List>
+
+    <Box sx={{ mt: 2 }} />
+
+    <Typography variant='h6' gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <FilterAltIcon color='primary' fontSize='small' /> Filtering and summaries
+    </Typography>
+    <List dense disablePadding>
+      <ListItem>
+        <ListItemText
+          primary='Filtering'
+          secondary="Click the filter icon by a column's name: text columns filter by what they contain, lists by the values you tick, figures by at least and at most, and dates by from and to. Columns with several values, such as the troops a fight fielded, match any of the ticked values, or all of them with the switch. Every column can be filtered from Columns and filters, shown or not."
+        />
+      </ListItem>
+      <ListItem>
+        <ListItemText
+          primary='Summary'
+          secondary='The figures at the top add up the battles the filters leave: wins, units sent, lost and healed, the loss rate, the enemy units faced and killed, revive cost and rewards. The tabs break them down by kind, tournament round, spire floor and wave, your troops, the enemy classes faced and the day. Click a row there to show only those battles; click it again to undo.'
+        />
+      </ListItem>
+      <ListItem>
+        <ListItemText
+          primary='Clear filters'
+          secondary='Removes every filter at once. The count by the title says how many battles are shown.'
+        />
+      </ListItem>
+    </List>
+
+    <Box sx={{ mt: 2 }} />
+
+    <Typography variant='h6' gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <TableChartIcon color='primary' fontSize='small' /> Table and export
+    </Typography>
+    <List dense disablePadding>
+      <ListItem>
+        <ListItemText
+          primary='Columns and sorting'
+          secondary="Choose the columns to show in Columns and filters. Click a column's name to sort by it, and again to turn the order round."
+        />
+      </ListItem>
+      <ListItem>
+        <ListItemText
+          primary='Details'
+          secondary='Click a battle to see everything about it: both armies squad by squad, the boosts that were running, the rewards and the revive cost.'
+        />
+      </ListItem>
+      <ListItem>
+        <ListItemText
+          primary='Export'
+          secondary='CSV downloads the battles shown, one row each with every column, for a spreadsheet. JSON downloads them with everything recorded.'
+        />
+      </ListItem>
+    </List>
+  </Box>
+);

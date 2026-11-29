@@ -1,3 +1,4 @@
+import { BATTLE_LOG_REQUESTS, BATTLE_LOG_RESPONSES } from '../battles/battleLogMessages';
 import { ElvenarRequestResponseEntry } from '../model/elvenarRequestResponseEntry';
 import { WORLD_MAP_RESPONSES } from '../worldmap/worldMapResponses';
 
@@ -280,6 +281,13 @@ export const playerSpecificMatchers: PlayerSpecificMatcherSpecification[] = [
       requestMethod: 'startup',
     },
   },
+  // The battle log, as the player fights and as the game tells where and with what.
+  ...BATTLE_LOG_REQUESTS.map(([requestClass, requestMethod]) => ({
+    requestSelector: { requestClass, requestMethod },
+  })),
+  ...BATTLE_LOG_RESPONSES.map(([requestClass, requestMethod]) => ({
+    responseSelector: { requestClass, requestMethod },
+  })),
   // The world map, as the player opens it, pans it, lists incomplete provinces, scouts and fights.
   ...WORLD_MAP_RESPONSES.map(([requestClass, requestMethod]) => ({
     responseSelector: { requestClass, requestMethod },

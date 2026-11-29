@@ -32,6 +32,8 @@ export interface RuntimeMessages {
   gameRenderConfig: { url: string };
   /** The Cauldron Optimizer's "Fill from the game" button asks for the latest cauldron data. */
   cauldronRequest: NoFields;
+  /** Fights were added to an account's battle log, or completed in it. */
+  battleLogUpdated: { accountId: string };
 }
 
 /** Sent with chrome.tabs.sendMessage, which reaches the content scripts of one tab. */

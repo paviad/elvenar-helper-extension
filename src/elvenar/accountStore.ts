@@ -1,3 +1,4 @@
+import { removeBattleLog } from '../battles/battleLogStore';
 import {
   getAllKeysFromStorage,
   getFromStorage,
@@ -298,4 +299,5 @@ export async function removeAccount(accountId: string) {
   delete lastWritten[accountId];
   changed(accountId);
   await removeFromStorage([accountKey(accountId), accountStampKey(accountId), `research_${accountId}`]);
+  await removeBattleLog(accountId);
 }

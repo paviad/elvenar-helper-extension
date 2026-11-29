@@ -1,4 +1,5 @@
 import React from 'react';
+import { BattleLog } from './topics/BattleLog';
 import { CauldronOptimizerIntegration } from './topics/CauldronOptimizerIntegration';
 import { CityPlanner } from './topics/CityPlanner';
 import { FellowshipAdventure } from './topics/FellowshipAdventure';
@@ -51,6 +52,12 @@ export const HELP_SECTIONS: HelpSection[] = [
     id: 'world-map',
     title: 'World Map',
     content: <WorldMap />,
+    isNew: true,
+  },
+  {
+    id: 'battle-log',
+    title: 'Battle Log',
+    content: <BattleLog />,
     isNew: true,
   },
   {

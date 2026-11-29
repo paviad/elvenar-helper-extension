@@ -1,4 +1,17 @@
 import { catchError, concatMap, EMPTY, from, Subject } from 'rxjs';
+import {
+  processBattleEffectsAtStartup,
+  processBattleEffectsUpdate,
+  processBattleProvinceInformation,
+  processBattleRetreat,
+  processBattleSettled,
+  processBattleSpireState,
+  processBattleStart,
+  processBattleSubmit,
+  processBattleTournamentProvinces,
+  processInstantBattle,
+  processSpireInstantBattle,
+} from '../battles/processBattles';
 import { InterceptedPlayerSpecificRequest, sendGenericResponse, sendRuntime, sendToTab } from '../chrome/messages';
 import { getAccountBySessionId, loadAccount, saveAccount } from '../elvenar/accountStore';
 import { processActiveEffectsUpdate } from '../elvenar/processActiveEffectsUpdate';
@@ -130,7 +143,7 @@ export const playerSpecificRequestHandlerInternal = async (
   const processors: Processors = {
     'Q:NotificationService/getAllNotifications': processNotifications,
     'Q:NotificationService/getPreviewNotifications': processNotifications,
-    'Q:StartupService/getData': [processCityData, processWorldMapAtStartup],
+    'Q:StartupService/getData': [processCityData, processWorldMapAtStartup, processBattleEffectsAtStartup],
     'Q:InventoryService/getItems': processInventory,
     'Q:TradeService/getOtherPlayersTrades': processTradeData,
     'Q:CauldronService/getIngredients': processCauldron,
@@ -154,7 +167,7 @@ export const playerSpecificRequestHandlerInternal = async (
     'R:InventoryService/updateItems': processInventory,
     'R:CityMapService/reset': processCityMapServiceUpdate,
     'R:TranscendenceService/allBuildingsStates': processTranscendenceService,
-    'R:EffectsService/update': [processActiveEffectsUpdate, processCauldronWonder],
+    'R:EffectsService/update': [processActiveEffectsUpdate, processCauldronWonder, processBattleEffectsUpdate],
     'R:AncientWonderService/phaseUpdated': processAncientWonderPhaseUpdate,
     'R:AncientWonderService/getOtherPlayerAncientWonders': processAncientWonderPhaseUpdate,
     'R:ResearchService/startup': processResearchStatus,
@@ -174,12 +187,29 @@ export const playerSpecificRequestHandlerInternal = async (
     'R:MessageService/sendGuildMessage': processNewMessage,
     'R:MessageService/sendMessage': processNewMessage,
 
-    'R:TournamentService/getProvincesOverview': processTournyProvincesOverview,
-    'R:WorldMapService/getProvinceInformation': processTournyProvinceInformation,
+    // The overlay's answers come first: the battle log's processors answer nothing.
+    'R:TournamentService/getProvincesOverview': [processTournyProvincesOverview, processBattleTournamentProvinces],
+    'R:WorldMapService/getProvinceInformation': [processTournyProvinceInformation, processBattleProvinceInformation],
     'R:WorldMapService/updateTournamentTime': processTournyUpdateTime,
     'R:ArmyService/addUnit': processTournyAddUnits,
 
     ...Object.fromEntries(WORLD_MAP_RESPONSE_TYPES.map((type) => [type, processWorldMap])),
+    'R:WorldMapService/fetchInitialWorldMapData': [processWorldMap, processBattleSettled],
+
+    'R:TournamentService/updateAllTournamentProvinces': processBattleTournamentProvinces,
+    'R:SpireService/getData': processBattleSpireState,
+    'R:SpireService/updateMap': processBattleSpireState,
+    'Q:BattlefieldService/instantBattle': processInstantBattle,
+    'Q:BattlefieldService/start': processBattleStart,
+    'Q:BattleService/getBattle': processBattleStart,
+    'Q:BattleService/submit': processBattleSubmit,
+    'Q:BattleService/surrender': processBattleSubmit,
+    'Q:BattleService/retreat': processBattleRetreat,
+    'Q:SpireBattleService/instantBattle': processSpireInstantBattle,
+    'Q:SpireBattleService/instantNextWave': processSpireInstantBattle,
+    'Q:SpireBattleService/startBattle': processBattleStart,
+    'Q:SpireBattleService/startNextWave': processBattleStart,
+    'Q:SpireBattleService/getBattle': processBattleStart,
   };
 
   const processorsForType = processors[msg.payload.type];

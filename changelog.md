@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **New Feature: Battle Log.** A new Battle Log page records every fight you fight from now on, in tournaments, on the world map and in the Spire, one row per Spire wave. Each fight keeps your squads and the enemy's, with unit levels, the units each side lost and the units healed after the fight, where it was fought (the tournament province and round, the Spire floor and wave, the world map province and encounter), how (Auto fight, Auto on the battle screen, or played by hand), when, what it paid, and every boost you had running: ancient wonders such as the Sanctuary and Needles of the Tempest, expiring buildings, potions, Spire effects and evolving buildings. Filter and sort the table by any column, see summaries of the filtered fights by kind, round, floor, wave, troop and enemy, and export them as CSV or JSON. See Help ▸ Battle Log.
+
 ## v12.1.0
 - **Cauldron Optimizer: effect levels.** Along with your diplomas, premium ingredients, selected effects, wonder level and Witch Points, the optimizer now gets each effect's level, as the game listed them when you last opened the cauldron. The optimizer uses them once its own update to take them is live. See Help ▸ Cauldron Optimizer.
 - **Move Plan:** a building put back in the inventory with a Teleport ticks off its sell step, just as selling it does.

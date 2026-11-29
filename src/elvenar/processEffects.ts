@@ -1,3 +1,4 @@
+import { saveBattleEffectConfigs } from '../battles/processBattles';
 import { saveToStorage } from '../chrome/storage';
 import { Effect } from '../model/effect';
 
@@ -29,6 +30,7 @@ export const processEffects = async (responseText: string) => {
   const effects = effectsRaw.filter((r) => captureEffects.includes(r.action));
 
   await setEffects(effects);
+  await saveBattleEffectConfigs(effectsRaw);
 };
 
 async function setEffects(items: Effect[]) {

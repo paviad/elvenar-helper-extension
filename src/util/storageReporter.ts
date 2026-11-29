@@ -124,6 +124,10 @@ export async function generateStorageReport(): Promise<StorageReport> {
     } else if (key.startsWith('faParameters_')) {
       const accountId = key.replace('faParameters_', '');
       label = `FA Configuration (${accountId})`;
+    } else if (key.startsWith('battleLog_')) {
+      const rest = key.replace('battleLog_', '');
+      const month = /_(\d{4}-\d{2})$/.exec(rest)?.[1];
+      label = month ? `Battle Log ${month} (${rest.slice(0, -month.length - 1)})` : `Battle Log Index (${rest})`;
     } else if (key === 'tab-store') {
       label = 'Primary Tab Workspace Store';
     }

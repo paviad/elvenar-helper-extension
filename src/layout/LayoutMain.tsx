@@ -208,6 +208,24 @@ export const LayoutMain = () => {
               World Map
             </Badge>
           </Button>
+          <Button component={NavLink} to='/battles' color='inherit' sx={{ mr: 2 }}>
+            <Badge
+              badgeContent='NEW'
+              color='secondary'
+              sx={{
+                '& .MuiBadge-badge': {
+                  fontSize: '0.6rem',
+                  height: 16,
+                  minWidth: 16,
+                  px: 0.5,
+                  top: -6,
+                  right: -10,
+                },
+              }}
+            >
+              Battle Log
+            </Badge>
+          </Button>
 
           {/* Spacer to push remaining items to the right */}
           <Box sx={{ flexGrow: 1 }} />
