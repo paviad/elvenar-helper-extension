@@ -57,7 +57,7 @@ describe('battle columns', () => {
       boosts: [
         { source: 'ancient_wonder', effectId: 1, action: STRENGTH, value: 0.25, origin: 'B_Humans_AW1' },
         { source: 'potion', effectId: 2, action: STRENGTH, value: 0.1, appliesTo: ['b'], name: 'Potion' },
-        { source: 'spire', effectId: 3, action: HEALTH, value: 0.2 },
+        { source: 'ancient_wonder', effectId: 3, action: HEALTH, value: 0.2 },
       ],
     });
     expect(value('attackBoost', record)).toBe(35);

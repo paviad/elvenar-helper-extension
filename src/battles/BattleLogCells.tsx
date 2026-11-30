@@ -5,9 +5,10 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import FlagIcon from '@mui/icons-material/Flag';
 import PublicIcon from '@mui/icons-material/Public';
-import { Box, Chip } from '@mui/material';
+import { Box, Chip, Tooltip } from '@mui/material';
 import {
   BattleColumn,
+  boostName,
   enemyLossPercent,
   formatCell,
   KIND_LABELS,
@@ -15,10 +16,11 @@ import {
   lossPercent,
   MODE_LABELS,
   OUTCOME_LABELS,
+  unitName,
 } from './battleColumns';
-import { groupUnits, percentText } from './battleFormat';
+import { boostText, groupUnits, percentText } from './battleFormat';
 import { FigureWithBar, tabularNums, UnitChips } from './BattleLogVisuals';
-import { BattleRecord } from './battleRecord';
+import { BattleRecord, boostFor, boostShares, HEALTH, STRENGTH } from './battleRecord';
 import { HAIRLINE, outcomeColour, STATUS, SUCCESS_TEXT, TABLE_BAR_HEIGHT, tint } from './battleTheme';
 
 const OUTCOME_ICONS: Record<BattleRecord['outcome'], typeof CheckCircleIcon> = {
@@ -115,7 +117,24 @@ export const renderCell = (column: BattleColumn, record: BattleRecord, labels: L
       );
     }
     case 'attackBoost':
-    case 'hpBoost':
+    case 'hpBoost': {
+      const text = formatCell(column, record, labels);
+      const value = column.value(record, labels);
+      return (
+        <Tooltip
+          title={
+            <BoostBreakdown record={record} labels={labels} action={column.key === 'attackBoost' ? STRENGTH : HEALTH} />
+          }
+        >
+          <Box
+            component='span'
+            sx={{ color: typeof value === 'number' && value > 0 ? SUCCESS_TEXT : undefined, cursor: 'help' }}
+          >
+            {text}
+          </Box>
+        </Tooltip>
+      );
+    }
     case 'observedHp': {
       const text = formatCell(column, record, labels);
       const value = column.value(record, labels);
@@ -128,4 +147,39 @@ export const renderCell = (column: BattleColumn, record: BattleRecord, labels: L
     default:
       return formatCell(column, record, labels);
   }
+};
+
+/**
+ * How each of the player's troop types came by its attack or HP boost: every boost that reaches it,
+ * Spire benefits with the Spire wonder's multiplier, and the total the game fights with.
+ */
+const BoostBreakdown = ({ record, labels, action }: { record: BattleRecord; labels: LabelContext; action: string }) => {
+  const types = [...new Map(record.player.map((unit) => [unit.unitTypeId, unit])).values()];
+  return (
+    <Box sx={{ py: 0.5 }}>
+      {types.map((unit) => {
+        const shares = boostShares(record, action, unit.unitTypeId);
+        return (
+          <Box key={unit.unitTypeId} sx={{ '& + &': { mt: 1 } }}>
+            <Box sx={{ fontWeight: 700 }}>
+              {unitName(unit)}: {boostText(boostFor(record, action, unit.unitTypeId)) || '+0%'}
+            </Box>
+            {shares.length === 0 && <Box>No boosts</Box>}
+            {shares.map((share, index) => (
+              <Box key={index} sx={{ display: 'flex', gap: 1.5, justifyContent: 'space-between' }}>
+                <span>{boostName(labels, share.boost)}</span>
+                <Box component='span' sx={{ whiteSpace: 'nowrap', ...tabularNums }}>
+                  {share.factor === undefined
+                    ? boostText(share.value)
+                    : share.factor
+                      ? `${boostText(share.boost.value)} × ${share.factor.toFixed(2)} = ${boostText(share.value)}`
+                      : `${boostText(share.boost.value)}, not counted without the Spire wonder`}
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        );
+      })}
+    </Box>
+  );
 };

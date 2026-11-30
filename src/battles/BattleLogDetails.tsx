@@ -20,6 +20,8 @@ import {
   boostFor,
   HEALTH,
   observedHealthBoost,
+  SPIRE_BENEFITS,
+  spireBenefitsFactor,
   STRENGTH,
   unitsKilled,
   unitsLost,
@@ -165,15 +167,31 @@ const BoostCard = ({
   boost,
   names,
   labels,
+  spireFactor,
 }: {
   boost: BattleBoost;
   names: Map<string, string>;
   labels: LabelContext;
+  /** What the Spire wonder multiplies Spire benefits by; absent when it is not built. */
+  spireFactor?: number;
 }) => {
   const origin = buildingLabel(labels, boost.origin);
   const title = boost.name || origin || effectLabel(boost.action);
+  // A Spire benefit counts times the Spire wonder's factor, and the wonder's own figure is that factor.
+  const scaled = boost.source === 'spire' && (boost.action === STRENGTH || boost.action === HEALTH);
+  const valueText =
+    boost.action === SPIRE_BENEFITS && boost.value !== undefined
+      ? `×${boost.value.toFixed(2)}`
+      : scaled && boost.value !== undefined
+        ? boostText(boost.value * (spireFactor ?? 0))
+        : boostText(boost.value);
   const details = [
     effectLabel(boost.action),
+    scaled &&
+      boost.value !== undefined &&
+      (spireFactor !== undefined
+        ? `${boostText(boost.value)} × ${spireFactor.toFixed(2)} from the Spire wonder`
+        : `${boostText(boost.value)}, not counted without the Spire wonder`),
     origin && origin !== title && `from ${origin}`,
     boost.level !== undefined && `level ${boost.level}`,
     boost.stage !== undefined && `stage ${boost.stage}`,
@@ -188,7 +206,7 @@ const BoostCard = ({
       <Typography
         sx={{ fontWeight: 700, fontSize: 16, color: SUCCESS_TEXT, minWidth: 52, textAlign: 'right', ...tabularNums }}
       >
-        {boostText(boost.value) || '?'}
+        {valueText || '?'}
       </Typography>
       <Box sx={{ minWidth: 0 }}>
         <Typography variant='body2' sx={{ fontWeight: 600 }}>
@@ -326,7 +344,13 @@ export const BattleLogDetails = ({ record, labels }: { record: BattleRecord; lab
                 </Typography>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                   {boosts.map((boost, index) => (
-                    <BoostCard key={index} boost={boost} names={names} labels={labels} />
+                    <BoostCard
+                      key={index}
+                      boost={boost}
+                      names={names}
+                      labels={labels}
+                      spireFactor={spireBenefitsFactor(record)}
+                    />
                   ))}
                 </Box>
               </Box>

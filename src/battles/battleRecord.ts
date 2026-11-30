@@ -147,11 +147,40 @@ export const unitsLost = (unit: BattleUnitRecord) => Math.max(0, unit.start - un
 export const observedHealthBoost = (unit: BattleUnitRecord) =>
   unit.hitpoints && unit.baseHitpoints ? unit.hitpoints / unit.baseHitpoints - 1 : undefined;
 
-/** The listed boosts of one action that reach a unit type, summed. */
-export const boostFor = (record: BattleRecord, action: string, unitTypeId: string) =>
-  record.boosts
-    .filter((b) => b.action === action && (!b.appliesTo || b.appliesTo.includes(unitTypeId)))
-    .reduce((sum, b) => sum + (b.value ?? 0), 0);
-
 export const STRENGTH = 'strength_increase';
 export const HEALTH = 'increase_troops_health';
+/** The Spire's ancient wonder: its value is what Spire benefits are multiplied by. */
+export const SPIRE_BENEFITS = 'spire_stage_effect_increase';
+
+/** What the Spire's ancient wonder multiplies Spire benefits by; absent when it is not built. */
+export const spireBenefitsFactor = (record: BattleRecord) =>
+  record.boosts.find((b) => b.action === SPIRE_BENEFITS)?.value;
+
+/** One boost's share of a unit's attack or HP. */
+export interface BoostShare {
+  boost: BattleBoost;
+  /** What it adds, as a fraction. */
+  value: number;
+  /** For a Spire benefit, the Spire wonder's multiplier it was taken by; 0 when the wonder is not built. */
+  factor?: number;
+}
+
+/**
+ * What each boost of one action adds to a unit type. The game adds the city's boosts, the potions
+ * and the Spire benefits together, and takes a Spire benefit times the factor of the Spire's ancient
+ * wonder, or not at all while that wonder is not built.
+ */
+export const boostShares = (record: BattleRecord, action: string, unitTypeId: string): BoostShare[] => {
+  const factor = spireBenefitsFactor(record) ?? 0;
+  return record.boosts
+    .filter((b) => b.action === action && (!b.appliesTo || b.appliesTo.includes(unitTypeId)))
+    .map((boost) =>
+      boost.source === 'spire'
+        ? { boost, value: (boost.value ?? 0) * factor, factor }
+        : { boost, value: boost.value ?? 0 },
+    );
+};
+
+/** The boosts of one action that reach a unit type, added up as the game does. */
+export const boostFor = (record: BattleRecord, action: string, unitTypeId: string) =>
+  boostShares(record, action, unitTypeId).reduce((sum, share) => sum + share.value, 0);
