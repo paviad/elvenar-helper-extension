@@ -2,13 +2,17 @@
  * The battle log's colours and sizes, in one place so the tiles, the table and the details agree.
  */
 
-/** Each unit class keeps its colour everywhere, so a class is recognised at a glance from page to page. */
+/**
+ * Each unit class in the colour of its card frame in the game, so a class is recognised at a glance.
+ * The orange and the teal read weakly on white, so a class colour always comes with the class name
+ * or a tooltip saying it.
+ */
 export const CLASS_COLOURS: Record<string, string> = {
-  light_melee: '#257de0',
-  light_ranged: '#f47230',
-  heavy_melee: '#00b894',
-  heavy_ranged: '#f2a600',
-  mage: '#ee7fac',
+  light_melee: '#2d6a73',
+  light_ranged: '#929f17',
+  heavy_melee: '#86371e',
+  heavy_ranged: '#f1a92d',
+  mage: '#c00b9c',
 };
 
 /** For a unit whose class the game did not say. */
