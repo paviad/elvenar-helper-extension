@@ -19,7 +19,7 @@ import {
 } from '@mui/material';
 import { createPortal } from 'react-dom';
 import { clearListener, listen, listenForGenericResponse, setListener } from '../chrome/messages';
-import { loadAccount } from '../elvenar/accountStore';
+import { accountVersion, getAccountById, loadAccount, subscribeToAccounts } from '../elvenar/accountStore';
 import { isAccountOnScreen } from '../elvenar/useAccount';
 import { ReceivedWebsocketMessage } from '../inject/websocketMessages';
 import { ChatMessage } from '../model/socketMessages/chatPayload';
@@ -46,7 +46,7 @@ import { OverlayTab, OverlayTabKey, shortcutLetter, visibleOverlayTabs } from '.
 import { parseSocketMessage } from './parseSocketMessage';
 import { QuestJournal } from './QuestJournal';
 import { Tourny } from './Tourny';
-import { emptyTournyData } from './tournyData';
+import { runningTournamentId, TournyData, tournyDataFor } from './tournyData';
 import { TradeView } from './TradeView';
 import { useWorldMapFinder } from './worldMapFinder/useWorldMapFinder';
 import { worldMapNotice } from './worldMapNotice';
@@ -109,6 +109,21 @@ export function OverlayMain({ headerActionsSlot }: OverlayMainProps) {
 
   const useOverlayStore = getOverlayStore();
   useWorldMapFinder();
+
+  // A new tournament has a new map. Its provinces are dropped as soon as the account here shows
+  // it, from the city data on a load or from the game's notice while playing, rather than when
+  // the player next opens the world map. The account is only redrawn here, not read: the views
+  // that show the provinces read it themselves.
+  const accountId = getAccountId();
+  React.useSyncExternalStore(subscribeToAccounts, () => (accountId ? accountVersion(accountId) : 0));
+  const tournamentId = runningTournamentId(accountId ? getAccountById(accountId)?.cityQuery?.tournaments : undefined);
+  useEffect(() => {
+    const stored = useOverlayStore.getState().tournyData;
+    const current = tournyDataFor(stored, tournamentId);
+    if (stored && current !== stored) {
+      useOverlayStore.getState().setTournyData(current);
+    }
+  }, [tournamentId, useOverlayStore]);
   const chapter = useOverlayStore((state) => state.chapter);
 
   // Connect Quests from Zustand Store
@@ -333,6 +348,17 @@ export function OverlayMain({ headerActionsSlot }: OverlayMainProps) {
       }),
     );
 
+    // The province data for the tournament in play. The account held here may be from before the
+    // tournament started - it is read only while a view shows it - so it is brought up to date
+    // first, which reads nothing when it has not changed.
+    const withCurrentTournyData = (apply: (tournyData: TournyData) => void) => {
+      const heldAccountId = getAccountId();
+      void (heldAccountId ? loadAccount(heldAccountId) : Promise.resolve()).then(() => {
+        const tournaments = heldAccountId ? getAccountById(heldAccountId)?.cityQuery?.tournaments : undefined;
+        apply(tournyDataFor(useOverlayStore.getState().tournyData, runningTournamentId(tournaments)));
+      });
+    };
+
     removals.push(
       listenForGenericResponse<TournyProvince[] | undefined>('R:TournamentService/getProvincesOverview', (msg) => {
         const provinces = msg.payload;
@@ -340,38 +366,39 @@ export function OverlayMain({ headerActionsSlot }: OverlayMainProps) {
           return;
         }
 
-        const tournyData = {
-          ...(useOverlayStore.getState().tournyData || emptyTournyData()),
-        };
+        withCurrentTournyData((current) => {
+          const tournyData = { ...current };
 
-        // A province that levelled up or finished upgrading is about to field a different
-        // encounter, so its cached details are dropped rather than shown stale.
-        for (const province of provinces) {
-          const previousProvince = tournyData.provincesOverview.find((p) => p.r === province.r && p.q === province.q);
-          if (!previousProvince) {
-            continue;
+          // A province that levelled up or finished upgrading is about to field a different
+          // encounter, so its cached details are dropped rather than shown stale.
+          for (const province of provinces) {
+            const previousProvince = tournyData.provincesOverview.find((p) => p.r === province.r && p.q === province.q);
+            if (!previousProvince) {
+              continue;
+            }
+            const leveledUp = province.level !== previousProvince.level;
+            const upgradeTimeElapsed = !province.upgradeTime && previousProvince.upgradeTime;
+            if (leveledUp || upgradeTimeElapsed) {
+              delete tournyData.provinceInformation[`${province.r},${province.q}`];
+            }
           }
-          const leveledUp = province.level !== previousProvince.level;
-          const upgradeTimeElapsed = !province.upgradeTime && previousProvince.upgradeTime;
-          if (leveledUp || upgradeTimeElapsed) {
-            delete tournyData.provinceInformation[`${province.r},${province.q}`];
-          }
-        }
 
-        useOverlayStore.getState().setTournyData({ ...tournyData, provincesOverview: provinces });
+          useOverlayStore.getState().setTournyData({ ...tournyData, provincesOverview: provinces });
+        });
       }),
     );
 
     removals.push(
       listenForGenericResponse<TournyProvinceInformation>('R:WorldMapService/getProvinceInformation', (msg) => {
         const provinceInfo = msg.payload;
-        const tournyData = useOverlayStore.getState().tournyData || emptyTournyData();
-        useOverlayStore.getState().setTournyData({
-          ...tournyData,
-          provinceInformation: {
-            ...tournyData.provinceInformation,
-            [`${provinceInfo.r},${provinceInfo.q}`]: provinceInfo,
-          },
+        withCurrentTournyData((tournyData) => {
+          useOverlayStore.getState().setTournyData({
+            ...tournyData,
+            provinceInformation: {
+              ...tournyData.provinceInformation,
+              [`${provinceInfo.r},${provinceInfo.q}`]: provinceInfo,
+            },
+          });
         });
       }),
     );
@@ -383,23 +410,26 @@ export function OverlayMain({ headerActionsSlot }: OverlayMainProps) {
           return;
         }
 
-        const tournyData = useOverlayStore.getState().tournyData || emptyTournyData();
-        const overviewProvince = tournyData.provincesOverview.find((p) => p.r === tournyTime.r && p.q === tournyTime.q);
-        if (!overviewProvince) {
-          return;
-        }
+        withCurrentTournyData((tournyData) => {
+          const overviewProvince = tournyData.provincesOverview.find(
+            (p) => p.r === tournyTime.r && p.q === tournyTime.q,
+          );
+          if (!overviewProvince) {
+            return;
+          }
 
-        if (tournyTime.remainingTime > 0) {
-          overviewProvince.upgradeTime = tournyTime.remainingTime;
-          overviewProvince.upgradeTimeEnd = Date.now() + tournyTime.remainingTime * 1000;
-        } else {
-          delete overviewProvince.upgradeTime;
-          delete overviewProvince.upgradeTimeEnd;
-        }
+          if (tournyTime.remainingTime > 0) {
+            overviewProvince.upgradeTime = tournyTime.remainingTime;
+            overviewProvince.upgradeTimeEnd = Date.now() + tournyTime.remainingTime * 1000;
+          } else {
+            delete overviewProvince.upgradeTime;
+            delete overviewProvince.upgradeTimeEnd;
+          }
 
-        useOverlayStore.getState().setTournyData({
-          ...tournyData,
-          provincesOverview: [...tournyData.provincesOverview],
+          useOverlayStore.getState().setTournyData({
+            ...tournyData,
+            provincesOverview: [...tournyData.provincesOverview],
+          });
         });
       }),
     );
