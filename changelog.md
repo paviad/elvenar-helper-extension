@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## v13.0.2
 - **Battle Log: world map fights are no longer taken for tournament fights.** A world map fight in a province that is also one of the tournament's, played on the battle screen, could be logged as a tournament fight. Fights are now told apart by what the game calls the province, and a fight paid without tournament points is a world map fight, including ones already in the log.
 - **Battle Log: the HP boost no longer reads a little low.** The game drops the fraction of a hitpoint, so a unit with 128 hitpoints and a +30% boost fights with 166, which measured +29.7%. The HP boost column now shows the listed +30% whenever the fight's hitpoints bear it out, and marks the figure with ⚠ when they do not. Hover over it to see the hitpoints behind it.
+- **Tourny: a tournament that starts while the game is open is picked up.** It used to appear only after the game was reloaded.
+- **Tourny: the last tournament's provinces are cleared as soon as a new tournament starts.** They used to stay listed until you next opened the world map.
 
 ## v13.0.1
 - **Battle Log: Spire benefits count as the game counts them.** The Attack boost and HP boost columns added a Spire benefit at its bare value, such as 15%, while the game multiplies it by the level of your Spire's ancient wonder (to 51.8%, say) and leaves it out while that wonder is not built. The columns now match the game's unit window, for fights already in the log too.
