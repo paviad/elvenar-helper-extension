@@ -1,4 +1,4 @@
-import { hexKey } from '../worldmap/worldMapGeometry';
+import { goodAt, hexKey } from '../worldmap/worldMapGeometry';
 import { ActiveBattleEffect } from './battleBoosts';
 import {
   BattleBoost,
@@ -202,6 +202,28 @@ export const armiesOf = (state: BattleStateVO | undefined) => {
     .sort((a, b) => b.slot - a.slot);
   const squadSize = Math.max(0, ...units.filter((u) => u.teamFlag === PLAYER_TEAM).map((u) => u.clusterSize ?? 0));
   return { player, enemy, squadSize: squadSize || undefined };
+};
+
+/** What a tournament encounter pays, and nothing else does. */
+const TOURNAMENT_POINTS = 'tournamentPoints';
+
+/**
+ * A fight taken for the tournament's but paid without tournament points was a world map fight in
+ * the same province: the tournament's provinces are the world map's own. The payment settles it,
+ * where what the game said before the fight could only suggest it.
+ */
+export const withKindFromRewards = (record: BattleRecord): BattleRecord => {
+  if (
+    record.kind !== 'tournament' ||
+    !record.rewards?.length ||
+    record.rewards.some((r) => r.type === TOURNAMENT_POINTS) ||
+    record.r === undefined ||
+    record.q === undefined
+  ) {
+    return record;
+  }
+  const { tournament: _, ...rest } = record;
+  return { ...rest, kind: 'worldMap', worldMap: { good: goodAt(record.r, record.q) } };
 };
 
 export const rewardsOf = (result: EncounterResultVO | undefined): BattleReward[] | undefined => {

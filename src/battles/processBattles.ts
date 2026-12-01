@@ -20,6 +20,7 @@ import {
   rewardsOf,
   tournamentCircumstance,
   TournamentProvinceState,
+  withKindFromRewards,
   withoutPending,
   withPending,
   withProvinceInfo,
@@ -230,10 +231,11 @@ export const processBattleProvinceInformation = async (
   if (!account || !info) {
     return;
   }
-  const tournament =
-    (info.__class__ ?? '').startsWith('Tournament') ||
-    info.baseTournamentPointsAmount !== undefined ||
-    info.playerSquadSize !== undefined;
+  // The class says which it is. A plain province's answer may carry the tournament's fields too,
+  // so they decide only an answer that does not name its class.
+  const tournament = info.__class__
+    ? info.__class__.startsWith('Tournament')
+    : (info.baseTournamentPointsAmount ?? 0) > 0;
   account.battleLogContext = withProvinceInfo(contextOf(account), hexKey(r, q), {
     good: info.good_id,
     tournament,
@@ -524,6 +526,6 @@ export const processBattleSettled = async (
     )
     .at(-1);
   if (unpaid) {
-    await store(account, [{ ...unpaid, rewards }]);
+    await store(account, [withKindFromRewards({ ...unpaid, rewards })]);
   }
 };

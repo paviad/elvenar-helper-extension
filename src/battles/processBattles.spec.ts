@@ -219,6 +219,89 @@ describe('instant fights on the world map and in the tournament', () => {
 });
 
 describe('fights on the battle screen', () => {
+  it('takes a plain province for the world map, whatever tournament fields its answer carries', async () => {
+    await run(
+      processBattleProvinceInformation,
+      'WorldMapService',
+      'getProvinceInformation',
+      [32, 8],
+      [
+        entry('WorldMapService', 'getProvinceInformation', {
+          __class__: 'ProvinceEncountersVO',
+          good_id: 'elixir',
+          playerSquadSize: 26000,
+        }),
+      ],
+    );
+    await run(
+      processBattleStart,
+      'BattlefieldService',
+      'start',
+      [32, 8, 0, []],
+      [entry('BattlefieldService', 'start', { battleId: 12 })],
+    );
+    await run(
+      processBattleSubmit,
+      'BattleService',
+      'submit',
+      [12, {}, false],
+      [entry('BattleService', 'submit', { battleId: 12, state: { winnerBit: 1, unitsOrder: armies } })],
+    );
+    const [record] = await readBattleLog(ACCOUNT_ID);
+    expect(record).toMatchObject({ kind: 'worldMap', mode: 'manual', r: 32, q: 8 });
+    expect(record.tournament).toBeUndefined();
+  });
+
+  it('takes a fight for the world map once it is paid without tournament points', async () => {
+    await run(
+      processBattleProvinceInformation,
+      'WorldMapService',
+      'getProvinceInformation',
+      [32, 8],
+      [
+        entry('WorldMapService', 'getProvinceInformation', {
+          __class__: 'TournamentProvinceEncountersVO',
+          good_id: 'elixir',
+        }),
+      ],
+    );
+    await run(
+      processBattleStart,
+      'BattlefieldService',
+      'start',
+      [32, 8, 0, []],
+      [entry('BattlefieldService', 'start', { battleId: 13 })],
+    );
+    await run(
+      processBattleSubmit,
+      'BattleService',
+      'submit',
+      [13, {}, false],
+      [entry('BattleService', 'submit', { battleId: 13, state: { winnerBit: 1, unitsOrder: armies } })],
+    );
+    expect((await readBattleLog(ACCOUNT_ID))[0].kind).toBe('tournament');
+
+    await processBattleSettled(
+      [
+        entry('WorldMapService', 'fetchInitialWorldMapData', {
+          unlock_encounter_reward_vo: {
+            r: 32,
+            q: 8,
+            encounterRewards: [
+              { type: 'good', subType: 'relic_elixir', amount: 1 },
+              { type: 'ranking', subType: 'global', amount: 21 },
+            ],
+          },
+        }),
+      ],
+      sharedInfo,
+    );
+    const [record] = await readBattleLog(ACCOUNT_ID);
+    expect(record).toMatchObject({ kind: 'worldMap', rewards: [{ type: 'good' }, { type: 'ranking' }] });
+    expect(record.worldMap?.good).toBeDefined();
+    expect(record.tournament).toBeUndefined();
+  });
+
   it('records an Auto fight when its last turn comes back, and pays it when the world map opens', async () => {
     await run(
       processBattleStart,

@@ -1,5 +1,6 @@
 import React from 'react';
 import { listen } from '../chrome/messages';
+import { withKindFromRewards } from './battleCapture';
 import { readBattleLog } from './battleLogStore';
 import { BattleRecord } from './battleRecord';
 
@@ -19,7 +20,8 @@ export const useBattleLog = (accountId: string | undefined) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const read = () =>
       void readBattleLog(accountId).then(
-        (records) => live && setLoaded({ accountId, records }),
+        // Fights recorded before the payment could correct their kind are corrected as they are read.
+        (records) => live && setLoaded({ accountId, records: records.map(withKindFromRewards) }),
         (error: unknown) => {
           console.warn('ElvenAssist: could not read the battle log', error);
           if (live) setLoaded({ accountId, records: [] });

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Battle Log: world map fights are no longer taken for tournament fights.** A world map fight in a province that is also one of the tournament's, played on the battle screen, could be logged as a tournament fight. Fights are now told apart by what the game calls the province, and a fight paid without tournament points is a world map fight, including ones already in the log.
 - **Battle Log: the HP boost no longer reads a little low.** The game drops the fraction of a hitpoint, so a unit with 128 hitpoints and a +30% boost fights with 166, which measured +29.7%. The HP boost column now shows the listed +30% whenever the fight's hitpoints bear it out, and marks the figure with ⚠ when they do not. Hover over it to see the hitpoints behind it.
 
 ## v13.0.1
