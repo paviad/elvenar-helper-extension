@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Battle Log: the HP boost no longer reads a little low.** The game drops the fraction of a hitpoint, so a unit with 128 hitpoints and a +30% boost fights with 166, which measured +29.7%. The HP boost column now shows the listed +30% whenever the fight's hitpoints bear it out, and marks the figure with ⚠ when they do not. Hover over it to see the hitpoints behind it.
+
 ## v13.0.1
 - **Battle Log: Spire benefits count as the game counts them.** The Attack boost and HP boost columns added a Spire benefit at its bare value, such as 15%, while the game multiplies it by the level of your Spire's ancient wonder (to 51.8%, say) and leaves it out while that wonder is not built. The columns now match the game's unit window, for fights already in the log too.
 - **Battle Log: where a boost comes from.** Hover over an Attack boost or HP boost figure to see, for each of your troop types, every boost that adds to it and its share.

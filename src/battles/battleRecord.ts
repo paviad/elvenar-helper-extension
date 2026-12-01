@@ -184,3 +184,30 @@ export const boostShares = (record: BattleRecord, action: string, unitTypeId: st
 /** The boosts of one action that reach a unit type, added up as the game does. */
 export const boostFor = (record: BattleRecord, action: string, unitTypeId: string) =>
   boostShares(record, action, unitTypeId).reduce((sum, share) => sum + share.value, 0);
+
+/** A unit's HP boost as the fight shows it, against the one its listed boosts add up to. */
+export interface FightHealthBoost {
+  /** The boost to show: the listed one when the fight bears it out, else what the fight shows. */
+  value: number;
+  /** The unit's hitpoints over its base, which the dropped fraction of a hitpoint pulls below the boost. */
+  measured: number;
+  listed: number;
+  /** Whether the listed boost gives the hitpoints the fight shows. */
+  confirmed: boolean;
+}
+
+/**
+ * A unit's HP boost, checked against the fight. The game drops the fraction of a hitpoint, so 128
+ * hitpoints with +30% fight with 166 and measure +29.7%: the listed boost stands whenever it gives
+ * the fight's hitpoints to within that fraction.
+ */
+export const fightHealthBoost = (record: BattleRecord, unit: BattleUnitRecord): FightHealthBoost | undefined => {
+  const measured = observedHealthBoost(unit);
+  if (measured === undefined || !unit.baseHitpoints || unit.hitpoints === undefined) {
+    return undefined;
+  }
+  const listed = boostFor(record, HEALTH, unit.unitTypeId);
+  const expected = unit.baseHitpoints * (1 + listed);
+  const confirmed = Math.abs(expected - unit.hitpoints) < 1;
+  return { value: confirmed ? listed : measured, measured, listed, confirmed };
+};

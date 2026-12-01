@@ -41,7 +41,7 @@ export const BattleLog = () => (
       <ListItem>
         <ListItemText
           primary='Attack and HP boosts'
-          secondary="The attack boosts shown are the ones the game lists as running: the game does not show the attack boost inside a fight. The observed HP boost is measured from the fight itself, by comparing your units' hitpoints with the unit type's own."
+          secondary="The attack boosts shown are the ones the game lists as running: the game does not show the attack boost inside a fight. The observed HP boost is checked against the fight itself, by comparing your units' hitpoints with the unit type's own. The game drops the fraction of a hitpoint, so when the listed HP boosts give the fight's hitpoints the listed figure is shown; when they do not, the figure the fight shows is, marked ⚠. Hover over it to see both."
         />
       </ListItem>
       <ListItem>

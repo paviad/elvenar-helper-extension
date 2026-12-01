@@ -18,6 +18,7 @@ import {
   BattleRecord,
   BattleUnitRecord,
   boostFor,
+  fightHealthBoost,
   HEALTH,
   observedHealthBoost,
   SPIRE_BENEFITS,
@@ -55,11 +56,17 @@ const unitFacts = (unit: BattleUnitRecord, record: BattleRecord | undefined) => 
       `HP ${unit.hitpoints.toLocaleString()}${unit.baseHitpoints !== undefined ? ` (base ${unit.baseHitpoints.toLocaleString()})` : ''}`,
     );
   }
+  const check = record ? fightHealthBoost(record, unit) : undefined;
   const seen = observedHealthBoost(unit);
-  if (seen !== undefined) facts.push(`HP boost seen ${boostText(seen)}`);
   if (record) {
-    facts.push(`attack boost listed ${boostText(boostFor(record, STRENGTH, unit.unitTypeId))}`);
-    facts.push(`HP boost listed ${boostText(boostFor(record, HEALTH, unit.unitTypeId))}`);
+    facts.push(`attack boost listed ${boostText(boostFor(record, STRENGTH, unit.unitTypeId)) || '+0%'}`);
+  }
+  if (check?.confirmed) {
+    facts.push(`HP boost ${boostText(check.value) || '+0%'}, borne out by the fight`);
+  } else if (check) {
+    facts.push(`HP boost seen ${boostText(check.measured)} but listed ${boostText(check.listed) || '+0%'} ⚠`);
+  } else if (seen !== undefined) {
+    facts.push(`HP boost seen ${boostText(seen)}`);
   }
   return facts.join(' · ');
 };

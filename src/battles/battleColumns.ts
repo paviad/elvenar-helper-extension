@@ -4,8 +4,8 @@ import {
   BattleUnitRecord,
   boostFor,
   BoostSource,
+  fightHealthBoost,
   HEALTH,
-  observedHealthBoost,
   STRENGTH,
   unitsKilled,
   unitsLost,
@@ -260,7 +260,7 @@ export const BATTLE_COLUMNS: BattleColumn[] = [
     'observedHp',
     'HP boost (observed)',
     (r) => {
-      const observed = maxOf(r.player.map(observedHealthBoost));
+      const observed = maxOf(r.player.map((u) => fightHealthBoost(r, u)?.value));
       return observed === undefined ? undefined : percent(observed);
     },
     { signed: true, defaultVisible: true },

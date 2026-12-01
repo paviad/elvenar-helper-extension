@@ -20,7 +20,7 @@ import {
 } from './battleColumns';
 import { boostText, groupUnits, percentText } from './battleFormat';
 import { FigureWithBar, tabularNums, UnitChips } from './BattleLogVisuals';
-import { BattleRecord, boostFor, boostShares, HEALTH, STRENGTH } from './battleRecord';
+import { BattleRecord, boostFor, boostShares, fightHealthBoost, HEALTH, STRENGTH } from './battleRecord';
 import { HAIRLINE, outcomeColour, STATUS, SUCCESS_TEXT, TABLE_BAR_HEIGHT, tint } from './battleTheme';
 
 const OUTCOME_ICONS: Record<BattleRecord['outcome'], typeof CheckCircleIcon> = {
@@ -138,10 +138,17 @@ export const renderCell = (column: BattleColumn, record: BattleRecord, labels: L
     case 'observedHp': {
       const text = formatCell(column, record, labels);
       const value = column.value(record, labels);
+      const doubtful = record.player.some((unit) => fightHealthBoost(record, unit)?.confirmed === false);
       return (
-        <Box component='span' sx={{ color: typeof value === 'number' && value > 0 ? SUCCESS_TEXT : undefined }}>
-          {text}
-        </Box>
+        <Tooltip title={<HealthCheck record={record} />}>
+          <Box
+            component='span'
+            sx={{ color: typeof value === 'number' && value > 0 ? SUCCESS_TEXT : undefined, cursor: 'help' }}
+          >
+            {text}
+            {doubtful && ' ⚠'}
+          </Box>
+        </Tooltip>
       );
     }
     default:
@@ -177,6 +184,33 @@ const BoostBreakdown = ({ record, labels, action }: { record: BattleRecord; labe
                 </Box>
               </Box>
             ))}
+          </Box>
+        );
+      })}
+    </Box>
+  );
+};
+
+/** Each troop type's hitpoints in the fight against its base, and whether the listed HP boosts account for them. */
+const HealthCheck = ({ record }: { record: BattleRecord }) => {
+  const types = [...new Map(record.player.map((unit) => [unit.unitTypeId, unit])).values()];
+  return (
+    <Box sx={{ py: 0.5 }}>
+      {types.map((unit) => {
+        const check = fightHealthBoost(record, unit);
+        return (
+          <Box key={unit.unitTypeId} sx={{ '& + &': { mt: 1 } }}>
+            <Box sx={{ fontWeight: 700 }}>
+              {unitName(unit)}: {check ? boostText(check.value) || '+0%' : 'not known'}
+            </Box>
+            {check && (
+              <Box>
+                {unit.hitpoints} hitpoints against a base of {unit.baseHitpoints}.{' '}
+                {check.confirmed
+                  ? `The listed boosts, ${boostText(check.listed) || '+0%'}, give that once the game drops the fraction of a hitpoint.`
+                  : `That is ${boostText(check.measured)}, which the listed boosts, ${boostText(check.listed) || '+0%'}, do not account for.`}
+              </Box>
+            )}
           </Box>
         );
       })}
