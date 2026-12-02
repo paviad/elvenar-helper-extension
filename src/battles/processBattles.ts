@@ -415,7 +415,11 @@ const finishPending = async (
   account.battleLogContext = lastWave
     ? withoutPending(context, pending.battleId)
     : withPending(context, { ...pending, seenAt: now }, now);
-  await store(account, [record]);
+  // A surrender ends the fight but is left out of the log for now: the fights worth learning from
+  // are the ones fought to the end, lost ones above all.
+  if (record.outcome !== 'surrendered') {
+    await store(account, [record]);
+  }
 };
 
 /** A turn played on the battle screen, `[battleId, step, isAuto]`; the last one ends the fight. */

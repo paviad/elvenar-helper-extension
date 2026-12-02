@@ -252,7 +252,7 @@ describe('fights on the battle screen', () => {
     expect(record.tournament).toBeUndefined();
   });
 
-  it('takes a fight on the battle screen for the tournament only when the screen names it', async () => {
+  it('records a fight lost to the last unit, as the world map fight the screen says it is', async () => {
     // The province's answer says tournament, as it may for a province that is the tournament's too.
     await run(
       processBattleProvinceInformation,
@@ -273,15 +273,21 @@ describe('fights on the battle screen', () => {
       [32, 8, 6, []],
       [entry('BattlefieldService', 'start', { battleId: 13 })],
     );
+    const wipedOut = [unit(-1, 'hb_lr_5', 1000, 0), unit(-2, 'hb_lr_5', 1000, 0), unit(-6, 'mob_tglr_3', 5000, 3100)];
     await run(
       processBattleSubmit,
       'BattleService',
-      'surrender',
-      [13],
-      [entry('BattleService', 'surrender', { battleId: 13, state: { unitsOrder: armies } })],
+      'submit',
+      [13, {}, true],
+      [entry('BattleService', 'submit', { battleId: 13, state: { winnerBit: 2, unitsOrder: wipedOut } })],
     );
     const [record] = await readBattleLog(ACCOUNT_ID);
-    expect(record).toMatchObject({ kind: 'worldMap', outcome: 'surrendered', r: 32, q: 8, encounterIndex: 6 });
+    expect(record).toMatchObject({ kind: 'worldMap', mode: 'auto', outcome: 'lost', r: 32, q: 8, encounterIndex: 6 });
+    expect(record.player.map((u) => [u.start, u.end])).toEqual([
+      [1000, 0],
+      [1000, 0],
+    ]);
+    expect(record.rewards).toEqual([]);
     expect(record.tournament).toBeUndefined();
   });
 
@@ -385,7 +391,7 @@ describe('fights on the battle screen', () => {
     expect(record.rewards).toEqual([{ type: 'tournamentPoints', amount: 44 }]);
   });
 
-  it('records a fight played by hand, and a surrender', async () => {
+  it('records a fight played by hand, and leaves a surrender out', async () => {
     await run(
       processBattleStart,
       'BattlefieldService',
@@ -417,8 +423,8 @@ describe('fights on the battle screen', () => {
     const log = await readBattleLog(ACCOUNT_ID);
     expect(log.map((r) => [r.id, r.kind, r.mode, r.outcome, r.encounterIndex])).toEqual([
       ['10:1', 'worldMap', 'manual', 'won', 1],
-      ['11:1', 'worldMap', 'manual', 'surrendered', 1],
     ]);
+    expect(account.battleLogContext?.pending).toEqual({});
   });
 });
 

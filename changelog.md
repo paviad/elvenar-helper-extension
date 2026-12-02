@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Battle Log: surrendered fights are left out.** The log keeps the fights fought to the end, won or lost: a lost fight is one to learn from. Fights you surrender are no longer recorded, and those already in the log are not shown.
+
 ## v13.1.0
 - **Battle Log: saved filters.** Keep a way of looking at your battles under a name, such as "Spire losses": the filters, the columns shown and the sort. Pick it from Saved filters, beside Columns and filters, to see it again on any of your cities. One saved on This tournament or This spire follows the current one from week to week. See Help ▸ Battle Log.
 - **Battle Log: quick however long you play.** The page reads the last three months with fights in them; Show all months, above the table, reads the rest. The log itself still keeps every fight.

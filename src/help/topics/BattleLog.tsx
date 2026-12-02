@@ -23,7 +23,7 @@ export const BattleLog = () => (
       <ListItem>
         <ListItemText
           primary='Each fight'
-          secondary='When and where it was fought (tournament province and round, world map province and encounter, or spire floor and point), whether you used Auto fight, Auto on the battle screen or played it by hand, and whether you won, lost or surrendered. A spire fight has one row per wave.'
+          secondary='When and where it was fought (tournament province and round, world map province and encounter, or spire floor and point), whether you used Auto fight, Auto on the battle screen or played it by hand, and whether you won or lost. Fights you surrender are left out. A spire fight has one row per wave.'
         />
       </ListItem>
       <ListItem>

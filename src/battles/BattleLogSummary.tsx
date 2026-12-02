@@ -3,7 +3,6 @@ import BalanceIcon from '@mui/icons-material/Balance';
 import CancelIcon from '@mui/icons-material/Cancel';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DiamondIcon from '@mui/icons-material/Diamond';
-import FlagIcon from '@mui/icons-material/Flag';
 import GpsFixedIcon from '@mui/icons-material/GpsFixed';
 import GroupsIcon from '@mui/icons-material/Groups';
 import HealingIcon from '@mui/icons-material/Healing';
@@ -150,7 +149,6 @@ const StatTiles = ({ total }: { total: Tally }) => {
           >
             <Count icon={CheckCircleIcon} colour={STATUS.good} value={total.won} label='Won' />
             <Count icon={CancelIcon} colour={STATUS.critical} value={total.lost} label='Lost' />
-            <Count icon={FlagIcon} colour={STATUS.neutral} value={total.surrendered} label='Surrendered' />
           </Box>
         </Box>
       </StatTile>

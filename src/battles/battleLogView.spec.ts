@@ -44,6 +44,12 @@ it('reads the latest months with fights, however long ago', async () => {
   expect(view.records).toHaveLength(3);
 });
 
+it('leaves out surrenders recorded before they were left out of the log', async () => {
+  await putBattles('a', [fightIn('2026-11', '14'), { ...fightIn('2026-11', '15'), outcome: 'surrendered' }]);
+  const view = await readBattleLogView('a', false);
+  expect(view.records.map((r) => r.id)).toEqual(['2026-11-14']);
+});
+
 it('reads an empty log as empty', async () => {
   expect(await readBattleLogView('nobody', false)).toEqual({ records: [], months: [], shown: [] });
 });

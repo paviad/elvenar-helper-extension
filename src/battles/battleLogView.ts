@@ -25,6 +25,11 @@ export const readBattleLogView = async (accountId: string, all: boolean): Promis
   // The log lists only months with fights in them, so the latest of them always have fights to show.
   const shown = all ? months : months.slice(-RECENT_MONTHS);
   const records = await readBattleMonths(accountId, shown);
-  // Fights recorded before the payment could correct their kind are corrected as they are read.
-  return { records: records.map(withKindFromRewards), months, shown };
+  // Fights recorded before the payment could correct their kind are corrected as they are read, and
+  // surrenders recorded before they were left out of the log are not shown.
+  return {
+    records: records.filter((r) => r.outcome !== 'surrendered').map(withKindFromRewards),
+    months,
+    shown,
+  };
 };
