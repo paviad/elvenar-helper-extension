@@ -32,6 +32,7 @@
     "release": "npm run check-logs && node util/create-release.js",
     "deploy:chrome": "npm run check-logs && node util/deploy-chrome.js",
     "deploy:firefox": "npm run check-logs && node util/deploy-firefox.js",
+    "deploy:appstore": "node util/deploy-appstore.js",
     "check-logs": "node util/check-logs.js",
     "check-bundles": "node util/check-bundles.js",
     "clean:dist": "node util/clean-dist.js"
