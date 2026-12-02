@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v13.1.0
 - **Battle Log: saved filters.** Keep a way of looking at your battles under a name, such as "Spire losses": the filters, the columns shown and the sort. Pick it from Saved filters, beside Columns and filters, to see it again on any of your cities. One saved on This tournament or This spire follows the current one from week to week. See Help ▸ Battle Log.
 - **Battle Log: quick however long you play.** The page reads the last three months with fights in them; Show all months, above the table, reads the rest. The log itself still keeps every fight.
 - **Battle Log: by tournament or spire.** A new Tournament/Spire column says which tournament (Tuesday to Saturday) or spire (Sunday to Friday) each fight was in. Filter it to This tournament, Last tournament, This spire, Last spire or any earlier one, listed newest first. See Help ▸ Battle Log.
