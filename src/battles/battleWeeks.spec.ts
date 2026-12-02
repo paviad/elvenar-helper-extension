@@ -1,5 +1,5 @@
 import { columnByKey, formatCell, NO_LABELS, sortRecords, valuesPresent } from './battleColumns';
-import { eventDays, eventLabel, eventStart } from './battleWeeks';
+import { eventDays, eventLabel, eventNameDays, eventStart } from './battleWeeks';
 import { makeRecord } from './testRecords';
 
 const at = (iso: string) => Date.parse(iso);
@@ -30,12 +30,20 @@ describe('eventStart', () => {
 describe('eventLabel', () => {
   it('names the tournaments and spires from now, and leaves the world map out', () => {
     const label = (kind: 'tournament' | 'spire' | 'worldMap', iso: string) => eventLabel(fight(kind, iso), NOW);
-    expect(label('tournament', '2026-12-01T21:58:00Z')).toMatch(/^This tournament \(/);
-    expect(label('tournament', '2026-11-28T18:00:00Z')).toMatch(/^Last tournament \(/);
+    expect(label('tournament', '2026-12-01T21:58:00Z')).toBe('This tournament');
+    expect(label('tournament', '2026-11-28T18:00:00Z')).toBe('Last tournament');
     expect(label('tournament', '2026-11-19T18:00:00Z')).toMatch(/^Tournament \(/);
-    expect(label('spire', '2026-11-30T08:05:00Z')).toMatch(/^This spire \(/);
-    expect(label('spire', '2026-11-27T20:00:00Z')).toMatch(/^Last spire \(/);
+    expect(label('spire', '2026-11-30T08:05:00Z')).toBe('This spire');
+    expect(label('spire', '2026-11-27T20:00:00Z')).toBe('Last spire');
     expect(label('worldMap', '2026-11-30T01:21:00Z')).toBeUndefined();
+  });
+});
+
+describe('eventNameDays', () => {
+  it('gives the days the names of this and last week stand for, and nothing for older ones', () => {
+    expect(eventNameDays('This tournament', NOW)).toBe(eventDays(fight('tournament', '2026-12-03T12:00:00Z')));
+    expect(eventNameDays('Last spire', NOW)).toBe(eventDays(fight('spire', '2026-11-25T12:00:00Z')));
+    expect(eventNameDays('Tournament (17–21 Nov)', NOW)).toBeUndefined();
   });
 });
 

@@ -110,6 +110,12 @@ export const BattleLog = () => (
       </ListItem>
       <ListItem>
         <ListItemText
+          primary='Saved filters'
+          secondary='Saved filters, beside Columns and filters, keeps what you are looking at under a name: the filters, the columns shown and the sort. Pick one to see it again with a click, on any city in this browser; the button shows its name while it is in use. Saving under a name already used replaces it, and each can be renamed or deleted from the list. A filter on This tournament or This spire stays on the current one as the weeks go by.'
+        />
+      </ListItem>
+      <ListItem>
+        <ListItemText
           primary='Older months'
           secondary='The page reads the last three months with fights in them, so it stays quick however long you play. When there are more, the line above the table says since when it shows them; Show all months reads the rest, and Recent months only goes back.'
         />

@@ -10,7 +10,7 @@ import {
   unitsKilled,
   unitsLost,
 } from './battleRecord';
-import { eventDays, eventLabel, eventStart } from './battleWeeks';
+import { eventDays, eventLabel, eventNameDays, eventStart } from './battleWeeks';
 
 /*
  * The battle log's table, as data: every column says how to get its value from a record and what
@@ -48,6 +48,8 @@ export interface BattleColumn {
    * its values listed by in the filter, biggest first.
    */
   rank?: (record: BattleRecord) => number | undefined;
+  /** Said beside a value in the filter's list, when the value alone does not say enough. */
+  describe?: (value: string, labels: LabelContext) => string | undefined;
 }
 
 export const KIND_LABELS: Record<BattleRecord['kind'], string> = {
@@ -204,6 +206,7 @@ export const BATTLE_COLUMNS: BattleColumn[] = [
     // The table and the CSV show only the days: the Kind column says which, and "this" would go
     // stale in a file. The filter names them in full.
     format: (r) => eventDays(r) ?? '',
+    describe: (value, labels) => eventNameDays(value, labels.now ?? Date.now()),
     rank: eventStart,
   },
   { key: 'kind', label: 'Kind', type: 'enum', value: (r) => KIND_LABELS[r.kind], defaultVisible: true },
@@ -351,6 +354,15 @@ export type ColumnFilter =
   | { type: 'range'; min?: number; max?: number };
 
 export type Filters = Record<string, ColumnFilter>;
+
+/** Which column the table is sorted by, and which way. */
+export interface BattleSort {
+  key: string;
+  ascending: boolean;
+}
+
+/** Newest first. */
+export const DEFAULT_SORT: BattleSort = { key: 'at', ascending: false };
 
 export const isFilterActive = (filter: ColumnFilter | undefined) => {
   if (!filter) return false;

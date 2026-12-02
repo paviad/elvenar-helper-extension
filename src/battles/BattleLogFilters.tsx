@@ -128,7 +128,7 @@ export const FilterEditor = ({ column, filter, records, labels, onChange }: Filt
                 <Typography variant='body2'>
                   {value}{' '}
                   <Box component='span' sx={{ color: 'text.secondary' }}>
-                    ({count})
+                    {column.describe?.(value, labels) && `${column.describe(value, labels)} `}({count})
                   </Box>
                 </Typography>
               }

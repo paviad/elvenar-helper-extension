@@ -15,7 +15,15 @@ import {
   TableRow,
   TableSortLabel,
 } from '@mui/material';
-import { BattleColumn, Filters, isFilterActive, isNumericColumn, LabelContext, sortRecords } from './battleColumns';
+import {
+  BattleColumn,
+  BattleSort,
+  Filters,
+  isFilterActive,
+  isNumericColumn,
+  LabelContext,
+  sortRecords,
+} from './battleColumns';
 import { renderCell } from './BattleLogCells';
 import { BattleLogDetails } from './BattleLogDetails';
 import { FilterButton } from './BattleLogFilters';
@@ -32,15 +40,26 @@ interface BattleLogTableProps {
   labels: LabelContext;
   filters: Filters;
   onOpenFilter: (element: HTMLElement, key: string) => void;
+  /** Which column the fights are sorted by, kept by the page so a saved filter can bring it back. */
+  sort: BattleSort;
+  onSort: (sort: BattleSort) => void;
   /** The row of controls above the table. */
   toolbar?: React.ReactNode;
 }
 
 const alignOf = (column: BattleColumn) => (isNumericColumn(column) && column.type !== 'date' ? 'right' : 'left');
 
-export const BattleLogTable = ({ records, columns, labels, filters, onOpenFilter, toolbar }: BattleLogTableProps) => {
-  const [sortKey, setSortKey] = React.useState('at');
-  const [ascending, setAscending] = React.useState(false);
+export const BattleLogTable = ({
+  records,
+  columns,
+  labels,
+  filters,
+  onOpenFilter,
+  sort,
+  onSort,
+  toolbar,
+}: BattleLogTableProps) => {
+  const { key: sortKey, ascending } = sort;
   const [page, setPage] = React.useState(0);
   const [open, setOpen] = React.useState<ReadonlySet<string>>(new Set());
 
@@ -68,8 +87,7 @@ export const BattleLogTable = ({ records, columns, labels, filters, onOpenFilter
   const sortBy = (key: string) => {
     // Dates and figures are mostly wanted biggest first, names from A.
     const column = columns.find((c) => c.key === key);
-    setAscending(key === sortKey ? !ascending : !(column && isNumericColumn(column)));
-    setSortKey(key);
+    onSort({ key, ascending: key === sortKey ? !ascending : !(column && isNumericColumn(column)) });
     setPage(0);
   };
 

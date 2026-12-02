@@ -48,8 +48,10 @@ export const eventDays = (record: BattleRecord) =>
   isEvent(record.kind) ? daysOf(record.kind, weekStartOf(record.kind, record.at)) : undefined;
 
 /**
- * The fight's tournament or spire, named from where `now` is: "This tournament (1–5 Dec)",
- * "Last spire (…)", "Spire (…)". None for a world map fight.
+ * The fight's tournament or spire, named from where `now` is: "This tournament", "Last spire", or
+ * an older one with its days, "Spire (15–20 Nov)". The latest two have no days in their names, so a
+ * filter saved on "This tournament" is still this week's tournament next week. None for a world
+ * map fight.
  */
 export const eventLabel = (record: BattleRecord, now: number) => {
   if (!isEvent(record.kind)) {
@@ -58,6 +60,16 @@ export const eventLabel = (record: BattleRecord, now: number) => {
   const start = weekStartOf(record.kind, record.at);
   const weeksAgo = Math.round((weekStartOf(record.kind, now) - start) / WEEK);
   const [current, previous, older] = NAMES[record.kind];
-  const name = weeksAgo <= 0 ? current : weeksAgo === 1 ? previous : older;
-  return `${name} (${daysOf(record.kind, start)})`;
+  return weeksAgo <= 0 ? current : weeksAgo === 1 ? previous : `${older} (${daysOf(record.kind, start)})`;
+};
+
+/** The days a "This …" or "Last …" name stands for at `now`, to show beside it; none for an older one. */
+export const eventNameDays = (name: string, now: number) => {
+  for (const kind of ['tournament', 'spire'] as const) {
+    const back = NAMES[kind].indexOf(name);
+    if (back === 0 || back === 1) {
+      return daysOf(kind, weekStartOf(kind, now) - back * WEEK);
+    }
+  }
+  return undefined;
 };

@@ -8,7 +8,9 @@ import { useTabStore } from '../util/tabStore';
 import {
   activeFilters,
   BATTLE_COLUMNS,
+  BattleSort,
   ColumnFilter,
+  DEFAULT_SORT,
   DEFAULT_VISIBLE,
   filterRecords,
   Filters,
@@ -18,6 +20,7 @@ import {
 } from './battleColumns';
 import { battlesText } from './battleFormat';
 import { ActiveFilterChips, ColumnChooser, FilterPopover } from './BattleLogFilters';
+import { BattleLogSaved } from './BattleLogSaved';
 import { BattleLogSummary } from './BattleLogSummary';
 import { BattleLogTable } from './BattleLogTable';
 import { BattleLogView, RECENT_MONTHS } from './battleLogView';
@@ -143,6 +146,7 @@ export const BattleLogMain = () => {
   }, []);
 
   const [filters, setFilters] = React.useState<Filters>({});
+  const [sort, setSort] = React.useState<BattleSort>(DEFAULT_SORT);
   const [visible, setVisible] = React.useState<string[]>(readVisible);
   const [chooserAnchor, setChooserAnchor] = React.useState<HTMLElement>();
   const [filterAnchor, setFilterAnchor] = React.useState<{ element: HTMLElement; key: string }>();
@@ -209,6 +213,14 @@ export const BattleLogMain = () => {
       >
         Columns and filters
       </Button>
+      <BattleLogSaved
+        current={{ filters, columns: visible, sort }}
+        onApply={(view) => {
+          setFilters(view.filters);
+          changeVisible(view.columns);
+          setSort(view.sort);
+        }}
+      />
       {anyFilter ? (
         <ActiveFilterChips filters={filters} onOpen={openFilter} onRemove={(key) => setFilter(key, undefined)} />
       ) : (
@@ -268,6 +280,8 @@ export const BattleLogMain = () => {
         labels={labels}
         filters={filters}
         onOpenFilter={openFilter}
+        sort={sort}
+        onSort={setSort}
         toolbar={toolbar}
       />
 
