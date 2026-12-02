@@ -26,7 +26,7 @@ import {
   withProvinceInfo,
 } from './battleCapture';
 import { putBattles, readRecentBattles } from './battleLogStore';
-import { BattleRecord } from './battleRecord';
+import { BattleKind, BattleRecord } from './battleRecord';
 
 /*
  * The battle log, kept from what the game already sends as the player fights. Nothing is asked of
@@ -99,9 +99,17 @@ const recordBasics = async (account: AccountData, now: number) => {
   };
 };
 
+/**
+ * What the battle screen says it is fighting. The game counts a fight as the tournament's only when
+ * the screen's answer names the tournament's battle type, and as the world map's otherwise, with
+ * none named at all. The province cannot say: the tournament's provinces are the world map's own.
+ */
+const battleKindOf = (realm: BattleRealmVO): BattleKind =>
+  (realm.battleType?.__class__ ?? '').startsWith('Tournament') ? 'tournament' : 'worldMap';
+
 const store = async (account: AccountData, records: (BattleRecord | undefined)[]) => {
   const accountId = account.cityQuery?.accountId;
-  const kept = records.filter((r): r is BattleRecord => !!r);
+  const kept = records.filter((r): r is BattleRecord => !!r).map(withKindFromRewards);
   if (!accountId || !kept.length) {
     return;
   }
@@ -332,13 +340,9 @@ export const processBattleStart = async (
     };
   } else if (request.requestMethod === 'start') {
     const [r, q, encounterIndex] = data.map(num);
-    const tournament =
-      realm.battleType?.__class__ !== undefined
-        ? realm.battleType.__class__.startsWith('Tournament')
-        : isTournamentFight(context, r, q, false, account.worldMap?.incomplete);
     pending = {
       battleId: realm.battleId,
-      kind: tournament ? 'tournament' : 'worldMap',
+      kind: battleKindOf(realm),
       startedAt,
       seenAt: now,
       r,
@@ -351,7 +355,7 @@ export const processBattleStart = async (
       ? { ...known, seenAt: now }
       : {
           battleId: realm.battleId,
-          kind: (realm.battleType?.__class__ ?? '').startsWith('Tournament') ? 'tournament' : 'worldMap',
+          kind: battleKindOf(realm),
           startedAt,
           seenAt: now,
         };

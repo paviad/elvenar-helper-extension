@@ -252,7 +252,8 @@ describe('fights on the battle screen', () => {
     expect(record.tournament).toBeUndefined();
   });
 
-  it('takes a fight for the world map once it is paid without tournament points', async () => {
+  it('takes a fight on the battle screen for the tournament only when the screen names it', async () => {
+    // The province's answer says tournament, as it may for a province that is the tournament's too.
     await run(
       processBattleProvinceInformation,
       'WorldMapService',
@@ -269,22 +270,44 @@ describe('fights on the battle screen', () => {
       processBattleStart,
       'BattlefieldService',
       'start',
-      [32, 8, 0, []],
+      [32, 8, 6, []],
       [entry('BattlefieldService', 'start', { battleId: 13 })],
     );
     await run(
       processBattleSubmit,
       'BattleService',
-      'submit',
-      [13, {}, false],
-      [entry('BattleService', 'submit', { battleId: 13, state: { winnerBit: 1, unitsOrder: armies } })],
+      'surrender',
+      [13],
+      [entry('BattleService', 'surrender', { battleId: 13, state: { unitsOrder: armies } })],
     );
-    expect((await readBattleLog(ACCOUNT_ID))[0].kind).toBe('tournament');
+    const [record] = await readBattleLog(ACCOUNT_ID);
+    expect(record).toMatchObject({ kind: 'worldMap', outcome: 'surrendered', r: 32, q: 8, encounterIndex: 6 });
+    expect(record.tournament).toBeUndefined();
+  });
 
-    await processBattleSettled(
+  it('takes an Auto fight for the world map when it pays no tournament points', async () => {
+    await run(
+      processBattleProvinceInformation,
+      'WorldMapService',
+      'getProvinceInformation',
+      [32, 8],
       [
-        entry('WorldMapService', 'fetchInitialWorldMapData', {
-          unlock_encounter_reward_vo: {
+        entry('WorldMapService', 'getProvinceInformation', {
+          __class__: 'TournamentProvinceEncountersVO',
+          good_id: 'elixir',
+        }),
+      ],
+    );
+    await run(
+      processInstantBattle,
+      'BattlefieldService',
+      'instantBattle',
+      [32, 8, 0, []],
+      [
+        entry('BattlefieldService', 'instantBattle', {
+          battleId: 14,
+          state: { winnerBit: 1, unitsOrder: armies },
+          encounter_result: {
             r: 32,
             q: 8,
             encounterRewards: [
@@ -294,7 +317,6 @@ describe('fights on the battle screen', () => {
           },
         }),
       ],
-      sharedInfo,
     );
     const [record] = await readBattleLog(ACCOUNT_ID);
     expect(record).toMatchObject({ kind: 'worldMap', rewards: [{ type: 'good' }, { type: 'ranking' }] });
