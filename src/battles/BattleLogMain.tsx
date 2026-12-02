@@ -20,6 +20,7 @@ import { battlesText } from './battleFormat';
 import { ActiveFilterChips, ColumnChooser, FilterPopover } from './BattleLogFilters';
 import { BattleLogSummary } from './BattleLogSummary';
 import { BattleLogTable } from './BattleLogTable';
+import { BattleLogView, RECENT_MONTHS } from './battleLogView';
 import { CrossedSwords } from './BattleLogVisuals';
 import { summarise } from './battleSummary';
 import { BANNER_GRADIENT, HAIRLINE } from './battleTheme';
@@ -106,9 +107,33 @@ const bannerButtonSx = {
   '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.10)' },
 } as const;
 
+const monthName = (month: string) =>
+  new Date(`${month}-15T12:00:00Z`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+
+/** Which months are read, and the way to read the rest or go back to the latest ones. */
+const MonthsShown = ({ view, onAll, onRecent }: { view: BattleLogView; onAll: () => void; onRecent: () => void }) => {
+  const older = view.months.length - view.shown.length;
+  return (
+    <>
+      <Typography variant='body2' sx={{ color: 'text.secondary' }}>
+        {older > 0
+          ? `Since ${monthName(view.shown[0])}, ${view.shown.length} of ${view.months.length} months`
+          : `All ${view.months.length} months`}
+      </Typography>
+      <Button size='small' onClick={older > 0 ? onAll : onRecent} sx={{ textTransform: 'none' }}>
+        {older > 0 ? 'Show all months' : 'Recent months only'}
+      </Button>
+    </>
+  );
+};
+
 export const BattleLogMain = () => {
   const accountId = useTabStore((state) => state.accountId);
-  const records = useBattleLog(accountId);
+  // Which city all months were asked for, so another city starts again from its latest months.
+  const [allMonthsFor, setAllMonthsFor] = React.useState<string>();
+  const allMonths = !!accountId && allMonthsFor === accountId;
+  const view = useBattleLog(accountId, allMonths);
+  const records = view?.records;
 
   const [labels, setLabels] = React.useState<LabelContext>(NO_LABELS);
   React.useEffect(() => {
@@ -192,6 +217,9 @@ export const BattleLogMain = () => {
         </Typography>
       )}
       <Box sx={{ flexGrow: 1 }} />
+      {view && view.months.length > RECENT_MONTHS && (
+        <MonthsShown view={view} onAll={() => setAllMonthsFor(accountId)} onRecent={() => setAllMonthsFor(undefined)} />
+      )}
       <Typography variant='body2' sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
         {anyFilter
           ? `${filtered.length.toLocaleString()} of ${battlesText(records.length)}`

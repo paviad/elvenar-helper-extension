@@ -36,12 +36,18 @@ const readMonths = async (accountId: string, months: string[]): Promise<Record<s
   return result;
 };
 
-/** Every fight in an account's log, oldest first. */
-export const readBattleLog = async (accountId: string): Promise<BattleRecord[]> => {
-  const months = await readIndex(accountId);
+/** The months an account's log has, as `YYYY-MM`, oldest first. */
+export const readBattleLogMonths = readIndex;
+
+/** The fights of the months given, oldest first. */
+export const readBattleMonths = async (accountId: string, months: string[]): Promise<BattleRecord[]> => {
   const byMonth = await readMonths(accountId, months);
   return months.flatMap((month) => byMonth[month]).sort((a, b) => a.at - b.at);
 };
+
+/** Every fight in an account's log, oldest first. */
+export const readBattleLog = async (accountId: string): Promise<BattleRecord[]> =>
+  readBattleMonths(accountId, await readIndex(accountId));
 
 /**
  * Adds fights to the log, or replaces the ones already in it with the same id (a record is

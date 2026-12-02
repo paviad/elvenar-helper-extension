@@ -110,8 +110,14 @@ export const BattleLog = () => (
       </ListItem>
       <ListItem>
         <ListItemText
+          primary='Older months'
+          secondary='The page reads the last three months with fights in them, so it stays quick however long you play. When there are more, the line above the table says since when it shows them; Show all months reads the rest, and Recent months only goes back.'
+        />
+      </ListItem>
+      <ListItem>
+        <ListItemText
           primary='Export'
-          secondary='CSV downloads the battles shown, one row each with every column, for a spreadsheet. JSON downloads them with everything recorded.'
+          secondary='CSV downloads the battles shown, one row each with every column, for a spreadsheet. JSON downloads them with everything recorded. Only the months read are exported, so choose Show all months first to export older fights.'
         />
       </ListItem>
     </List>
