@@ -10,6 +10,7 @@ import {
   unitsKilled,
   unitsLost,
 } from './battleRecord';
+import { eventDays, eventLabel, eventStart } from './battleWeeks';
 
 /*
  * The battle log's table, as data: every column says how to get its value from a record and what
@@ -25,6 +26,8 @@ export type CellValue = string | number | string[] | undefined;
 export interface LabelContext {
   goodsNames: Record<string, string>;
   buildingNames: Record<string, string>;
+  /** What "this week" is reckoned from; the time of reading when absent. */
+  now?: number;
 }
 
 export const NO_LABELS: LabelContext = { goodsNames: {}, buildingNames: {} };
@@ -32,12 +35,19 @@ export const NO_LABELS: LabelContext = { goodsNames: {}, buildingNames: {} };
 export interface BattleColumn {
   key: string;
   label: string;
+  /** The table's heading, when the label is broken over lines there to keep the column narrow. */
+  heading?: string;
   type: ColumnType;
   value: (record: BattleRecord, labels: LabelContext) => CellValue;
   /** How the value is written in the table and the CSV, when not as it is. */
   format?: (record: BattleRecord, labels: LabelContext) => string;
   /** Shown before the viewer picks their own columns. */
   defaultVisible?: boolean;
+  /**
+   * For a column whose values have an order of their own, such as weeks: what it is sorted by, and
+   * its values listed by in the filter, biggest first.
+   */
+  rank?: (record: BattleRecord) => number | undefined;
 }
 
 export const KIND_LABELS: Record<BattleRecord['kind'], string> = {
@@ -98,7 +108,8 @@ export const rewardLabel = (labels: LabelContext, reward: Pick<BattleReward, 'ty
 /** Signed coordinates written with a real minus sign, as the game's own labels are. */
 const signed = (n: number) => (n < 0 ? `−${-n}` : String(n));
 
-export const circumstanceText = (record: BattleRecord) => {
+/** Where a fight was, as its parts: the place first, then the encounter, round or wave. */
+export const circumstanceParts = (record: BattleRecord): string[] => {
   const parts: string[] = [];
   if (record.kind === 'tournament') {
     const t = record.tournament;
@@ -117,10 +128,12 @@ export const circumstanceText = (record: BattleRecord) => {
     );
     if (record.encounterIndex !== undefined) parts.push(`encounter ${record.encounterIndex}`);
   }
-  if (!parts.length) return KIND_LABELS[record.kind];
+  if (!parts.length) return [KIND_LABELS[record.kind]];
   parts[0] = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
-  return parts.join(' · ');
+  return parts;
 };
+
+export const circumstanceText = (record: BattleRecord) => circumstanceParts(record).join(' · ');
 
 const sum = (units: BattleUnitRecord[], figure: (u: BattleUnitRecord) => number) =>
   units.reduce((total, unit) => total + figure(unit), 0);
@@ -163,10 +176,11 @@ const percentColumn = (
   key: string,
   label: string,
   value: (record: BattleRecord) => number | undefined,
-  { signed = false, defaultVisible }: { signed?: boolean; defaultVisible?: boolean } = {},
+  { signed = false, defaultVisible, heading }: { signed?: boolean; defaultVisible?: boolean; heading?: string } = {},
 ): BattleColumn => ({
   key,
   label,
+  heading,
   type: 'number',
   value,
   format: (record) => formatPercent(value(record), signed),
@@ -181,6 +195,16 @@ export const BATTLE_COLUMNS: BattleColumn[] = [
     value: (r) => r.at,
     format: (r) => new Date(r.at).toLocaleString(),
     defaultVisible: true,
+  },
+  {
+    key: 'event',
+    label: 'Tournament/Spire',
+    type: 'enum',
+    value: (r, labels) => eventLabel(r, labels.now ?? Date.now()),
+    // The table and the CSV show only the days: the Kind column says which, and "this" would go
+    // stale in a file. The filter names them in full.
+    format: (r) => eventDays(r) ?? '',
+    rank: eventStart,
   },
   { key: 'kind', label: 'Kind', type: 'enum', value: (r) => KIND_LABELS[r.kind], defaultVisible: true },
   { key: 'mode', label: 'Mode', type: 'enum', value: (r) => MODE_LABELS[r.mode], defaultVisible: true },
@@ -236,8 +260,22 @@ export const BATTLE_COLUMNS: BattleColumn[] = [
   { key: 'healed', label: 'Healed', type: 'number', value: (r) => sum(r.player, (u) => u.healed) },
   { key: 'lost', label: 'You lost', type: 'number', value: lostOf, defaultVisible: true },
   percentColumn('lossPercent', 'Your loss %', lossPercent, { defaultVisible: true }),
-  { key: 'enemyUnits', label: 'Enemy units', type: 'number', value: enemySentOf, defaultVisible: true },
-  { key: 'enemyKilled', label: 'Enemy lost', type: 'number', value: enemyLostOf, defaultVisible: true },
+  {
+    key: 'enemyUnits',
+    label: 'Enemy units',
+    heading: 'Enemy\nunits',
+    type: 'number',
+    value: enemySentOf,
+    defaultVisible: true,
+  },
+  {
+    key: 'enemyKilled',
+    label: 'Enemy lost',
+    heading: 'Enemy\nlost',
+    type: 'number',
+    value: enemyLostOf,
+    defaultVisible: true,
+  },
   percentColumn('enemyLossPercent', 'Enemy loss %', enemyLossPercent),
   {
     key: 'boosts',
@@ -254,8 +292,12 @@ export const BATTLE_COLUMNS: BattleColumn[] = [
   percentColumn('attackBoost', 'Attack boost', (r) => maxListedBoost(r, STRENGTH), {
     signed: true,
     defaultVisible: true,
+    heading: 'Attack\nboost',
   }),
-  percentColumn('hpBoost', 'HP boost (listed)', (r) => maxListedBoost(r, HEALTH), { signed: true }),
+  percentColumn('hpBoost', 'HP boost (listed)', (r) => maxListedBoost(r, HEALTH), {
+    signed: true,
+    heading: 'HP boost\n(listed)',
+  }),
   percentColumn(
     'observedHp',
     'HP boost (observed)',
@@ -263,7 +305,7 @@ export const BATTLE_COLUMNS: BattleColumn[] = [
       const observed = maxOf(r.player.map((u) => fightHealthBoost(r, u)?.value));
       return observed === undefined ? undefined : percent(observed);
     },
-    { signed: true, defaultVisible: true },
+    { signed: true, defaultVisible: true, heading: 'HP boost\n(observed)' },
   ),
   {
     key: 'rewards',
@@ -361,13 +403,18 @@ export const filterRecords = (records: BattleRecord[], filters: Filters, labels:
 /** The values an enum or multi column has in these records, with how many records have each. */
 export const valuesPresent = (records: BattleRecord[], column: BattleColumn, labels: LabelContext) => {
   const counts = new Map<string, number>();
+  const ranks = new Map<string, number>();
   for (const record of records) {
     const value = column.value(record, labels);
     const values = Array.isArray(value) ? value : value === undefined ? [] : [String(value)];
-    for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
+    for (const v of values) {
+      counts.set(v, (counts.get(v) ?? 0) + 1);
+      const rank = column.rank?.(record);
+      if (rank !== undefined) ranks.set(v, Math.max(ranks.get(v) ?? -Infinity, rank));
+    }
   }
   return [...counts.entries()]
-    .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+    .sort(([a], [b]) => (ranks.get(b) ?? 0) - (ranks.get(a) ?? 0) || a.localeCompare(b, undefined, { numeric: true }))
     .map(([value, count]) => ({ value, count }));
 };
 
@@ -380,7 +427,7 @@ export const sortRecords = (records: BattleRecord[], key: string, ascending: boo
   const column = columnByKey(key) ?? BATTLE_COLUMNS[0];
   const direction = ascending ? 1 : -1;
   const keyed = records.map((record) => {
-    const value = column.value(record, labels);
+    const value = column.rank ? column.rank(record) : column.value(record, labels);
     return { record, value: Array.isArray(value) ? value.join(', ') || undefined : value };
   });
   keyed.sort((a, b) => {

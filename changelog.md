@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Battle Log: by tournament or spire.** A new Tournament/Spire column says which tournament (Tuesday to Saturday) or spire (Sunday to Friday) each fight was in. Filter it to This tournament, Last tournament, This spire, Last spire or any earlier one, listed newest first. See Help ▸ Battle Log.
 - **Battle Log: a world map fight lost or surrendered on the battle screen is no longer taken for a tournament fight.** In a province that is also one of the tournament's, such a fight could still be logged as the tournament's, since it pays nothing to tell them apart. A fight is now the tournament's only when the battle screen says so, as the game itself decides.
 
 ## v13.0.2

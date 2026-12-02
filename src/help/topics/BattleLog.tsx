@@ -72,6 +72,12 @@ export const BattleLog = () => (
       </ListItem>
       <ListItem>
         <ListItemText
+          primary='By tournament or spire'
+          secondary='The Tournament/Spire column says which tournament or spire each fight was in: This tournament, Last tournament, This spire, Last spire, and older ones by their dates. A tournament runs from Tuesday to Saturday and a spire from Sunday to Friday. Filter it to see one tournament or spire at a time, or tick several; it is hidden at first, and can be filtered from Columns and filters all the same. World map fights are filtered by their date.'
+        />
+      </ListItem>
+      <ListItem>
+        <ListItemText
           primary='Summary'
           secondary='The tiles at the top add up the battles the filters leave: the win rate, units sent, your dead, healed and lost, your loss rate against that of the enemy, the exchange ratio (enemy units lost for each unit of yours lost), revive cost and rewards. The tabs break them down by kind, tournament round, spire floor and wave, your troops, the enemy classes faced and the day. Click a row there to show only those battles; click it again to undo.'
         />

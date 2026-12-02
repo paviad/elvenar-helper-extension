@@ -9,6 +9,7 @@ import { Box, Chip, Tooltip } from '@mui/material';
 import {
   BattleColumn,
   boostName,
+  circumstanceParts,
   enemyLossPercent,
   formatCell,
   KIND_LABELS,
@@ -77,11 +78,24 @@ const DateCell = ({ at }: { at: number }) => {
   );
 };
 
+/** Where a fight was, on two lines to keep the column narrow: the place, then the encounter, round or wave. */
+const WhereCell = ({ record }: { record: BattleRecord }) => {
+  const [place, ...details] = circumstanceParts(record);
+  return (
+    <Box sx={{ lineHeight: 1.25 }}>
+      <Box>{place}</Box>
+      {details.length > 0 && <Box sx={{ color: 'text.secondary', fontSize: 12 }}>{details.join(' · ')}</Box>}
+    </Box>
+  );
+};
+
 /** How the table shows a cell; columns without their own look are written as the CSV writes them. */
 export const renderCell = (column: BattleColumn, record: BattleRecord, labels: LabelContext): React.ReactNode => {
   switch (column.key) {
     case 'at':
       return <DateCell at={record.at} />;
+    case 'circumstance':
+      return <WhereCell record={record} />;
     case 'kind':
       return <KindLabel kind={record.kind} />;
     case 'mode':

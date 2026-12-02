@@ -1,4 +1,5 @@
 import {
+  circumstanceParts,
   circumstanceText,
   columnByKey,
   filterRecords,
@@ -26,6 +27,15 @@ describe('battle columns', () => {
     expect(
       circumstanceText(makeRecord({ kind: 'worldMap', tournament: undefined, r: -3, q: 5, encounterIndex: 4 })),
     ).toBe('World map −3,5 · encounter 4');
+  });
+
+  it('gives the place apart from the rest, for the table to put on two lines', () => {
+    expect(
+      circumstanceParts(
+        makeRecord({ kind: 'spire', tournament: undefined, spire: { pointId: 7, floor: 2 }, wave: 2, totalWaves: 3 }),
+      ),
+    ).toEqual(['Floor 2', 'point 7', 'wave 2/3']);
+    expect(circumstanceParts(makeRecord({ tournament: {} }))).toEqual(['Tournament']);
   });
 
   it('counts the units and the loss', () => {

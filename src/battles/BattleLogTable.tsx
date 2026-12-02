@@ -109,7 +109,9 @@ export const BattleLogTable = ({ records, columns, labels, filters, onOpenFilter
                     direction={sortKey === column.key && !ascending ? 'desc' : 'asc'}
                     onClick={() => sortBy(column.key)}
                   >
-                    {column.label}
+                    <Box component='span' sx={{ whiteSpace: 'pre', textAlign: alignOf(column) }}>
+                      {column.heading ?? column.label}
+                    </Box>
                   </TableSortLabel>
                   <FilterButton
                     active={isFilterActive(filters[column.key])}
