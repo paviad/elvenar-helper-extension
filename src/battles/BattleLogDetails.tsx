@@ -8,6 +8,7 @@ import {
   LabelContext,
   rewardLabel,
   SOURCE_LABELS,
+  TOURNAMENT_POINTS_NOTE,
   unitName,
 } from './battleColumns';
 import { boostText, effectLabel, groupBoosts, survivalParts } from './battleFormat';
@@ -284,6 +285,15 @@ export const BattleLogDetails = ({ record, labels }: { record: BattleRecord; lab
     'Revive cost',
     record.reviveCost === undefined ? <Muted>not given</Muted> : `${record.reviveCost.toLocaleString()} diamonds`,
   ]);
+  const t = record.tournament;
+  if (t && (t.encounterPoints !== undefined || t.fellowshipTotal !== undefined)) {
+    const parts = [
+      t.encounterPoints !== undefined &&
+        `${t.encounterPoints.toLocaleString()} for the encounter + ${(t.provincePoints ?? 0).toLocaleString()} for the round`,
+      t.fellowshipTotal !== undefined && `fellowship score after: ${t.fellowshipTotal.toLocaleString()}`,
+    ].filter(Boolean);
+    facts.push(['Tournament points', <span title={TOURNAMENT_POINTS_NOTE}>{parts.join(' · ')}</span>]);
+  }
   facts.push([
     'Rewards',
     record.rewards === undefined ? (

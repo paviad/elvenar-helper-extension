@@ -62,6 +62,16 @@ export interface TournamentCircumstance {
   round?: number;
   /** The points this encounter promised before the player's boosts, when known. */
   basePoints?: number;
+  /** The tournament points the fight's answer listed for the encounter itself. */
+  encounterPoints?: number;
+  /** The tournament points it listed for the province's round, which the fight completed. */
+  provincePoints?: number;
+  /**
+   * The fellowship's tournament score as the game gave it straight after the fight was paid. Its
+   * rise from one fight to the next is what the game credited, while nobody else in the fellowship
+   * was fighting.
+   */
+  fellowshipTotal?: number;
 }
 
 export interface WorldMapCircumstance {
@@ -146,6 +156,9 @@ export const unitsLost = (unit: BattleUnitRecord) => Math.max(0, unit.start - un
 /** The HP boost the fight itself shows, as a fraction (0.36 = +36%). */
 export const observedHealthBoost = (unit: BattleUnitRecord) =>
   unit.hitpoints && unit.baseHitpoints ? unit.hitpoints / unit.baseHitpoints - 1 : undefined;
+
+/** The reward a tournament encounter pays its points in, and nothing else does. */
+export const TOURNAMENT_POINTS = 'tournamentPoints';
 
 export const STRENGTH = 'strength_increase';
 export const HEALTH = 'increase_troops_health';

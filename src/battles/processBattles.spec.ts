@@ -8,6 +8,7 @@ import { BattleUnitVO } from './battleCapture';
 import { battleLogIndexKey, readBattleLog } from './battleLogStore';
 import {
   processBattleEffectsUpdate,
+  processBattleFellowshipTotal,
   processBattleProvinceInformation,
   processBattleSettled,
   processBattleSpireState,
@@ -143,6 +144,7 @@ describe('instant fights on the world map and in the tournament', () => {
       [-3, 5, 0, []],
       [
         entry('TournamentService', 'updateAllTournamentProvinces', [{ number: 12, r: -3, q: 5, level: 3 }]),
+        entry('TournamentService', 'updateTournamentPoints', 123456),
         entry('BattlefieldService', 'instantBattle', {
           battleId: 77,
           completedWave: 1,
@@ -174,7 +176,15 @@ describe('instant fights on the world map and in the tournament', () => {
       r: -3,
       q: 5,
       encounterIndex: 0,
-      tournament: { good: 'planks', province: 12, round: 3, basePoints: 36 },
+      tournament: {
+        good: 'planks',
+        province: 12,
+        round: 3,
+        basePoints: 36,
+        encounterPoints: 20,
+        provincePoints: 30,
+        fellowshipTotal: 123456,
+      },
       playerSquadSize: 1000,
       chapter: 22,
       reviveCost: 4,
@@ -389,6 +399,13 @@ describe('fights on the battle screen', () => {
     );
     [record] = await readBattleLog(ACCOUNT_ID);
     expect(record.rewards).toEqual([{ type: 'tournamentPoints', amount: 44 }]);
+    expect(record.tournament).toMatchObject({ encounterPoints: 44, provincePoints: 0 });
+    expect(record.tournament?.fellowshipTotal).toBeUndefined();
+
+    // The fellowship's score comes after the payment in the same batch.
+    await processBattleFellowshipTotal([entry('TournamentService', 'updateTournamentPoints', 98765)], sharedInfo);
+    [record] = await readBattleLog(ACCOUNT_ID);
+    expect(record.tournament?.fellowshipTotal).toBe(98765);
   });
 
   it('records a fight played by hand, and leaves a surrender out', async () => {

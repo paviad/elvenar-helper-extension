@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Battle Log: tournament points are marked as listed.** The points the Battle Log adds up are the ones the game listed for each fight, which can be more than the score it credits you; they are now labelled "as listed", the fellowship's tournament tab having the real score. Each tournament fight now keeps its encounter's and its round's points apart, and the fellowship's score straight after it, so a difference can be traced.
 - **Battle Log: surrendered fights are left out.** The log keeps the fights fought to the end, won or lost: a lost fight is one to learn from. Fights you surrender are no longer recorded, and those already in the log are not shown.
 
 ## v13.1.0

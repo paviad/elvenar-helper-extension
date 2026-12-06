@@ -24,9 +24,10 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { Filters } from './battleColumns';
+import { Filters, TOURNAMENT_POINTS_NOTE } from './battleColumns';
 import { battlesText, compactNumber, exchangeRatio, formatExchangeRatio, percentText } from './battleFormat';
 import { FigureWithBar, MeterBar, RingMeter, tabularNums } from './BattleLogVisuals';
+import { TOURNAMENT_POINTS } from './battleRecord';
 import { BattleSummary, lossPercentOf, SummaryGroup, Tally, winPercent } from './battleSummary';
 import {
   ACCENT_WIDTH,
@@ -368,7 +369,10 @@ export const BattleLogSummary = ({
             Rewards
           </Typography>
           {summary.rewards.map((r) => (
-            <Tooltip key={`${r.type}|${r.subType ?? ''}`} title={`From ${battlesText(r.fights)}`}>
+            <Tooltip
+              key={`${r.type}|${r.subType ?? ''}`}
+              title={`From ${battlesText(r.fights)}.${r.type === TOURNAMENT_POINTS ? ` ${TOURNAMENT_POINTS_NOTE}` : ''}`}
+            >
               <Chip
                 size='small'
                 variant='outlined'

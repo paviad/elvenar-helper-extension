@@ -2,6 +2,7 @@ import { catchError, concatMap, EMPTY, from, Subject } from 'rxjs';
 import {
   processBattleEffectsAtStartup,
   processBattleEffectsUpdate,
+  processBattleFellowshipTotal,
   processBattleProvinceInformation,
   processBattleRetreat,
   processBattleSettled,
@@ -197,6 +198,7 @@ export const playerSpecificRequestHandlerInternal = async (
     'R:WorldMapService/fetchInitialWorldMapData': [processWorldMap, processBattleSettled],
 
     'R:TournamentService/updateAllTournamentProvinces': processBattleTournamentProvinces,
+    'R:TournamentService/updateTournamentPoints': processBattleFellowshipTotal,
     'R:SpireService/getData': processBattleSpireState,
     'R:SpireService/updateMap': processBattleSpireState,
     'Q:BattlefieldService/instantBattle': processInstantBattle,

@@ -25,6 +25,7 @@ export const BATTLE_LOG_REQUESTS: [requestClass: string, requestMethod: string][
  */
 export const BATTLE_LOG_RESPONSES: [requestClass: string, requestMethod: string][] = [
   ['TournamentService', 'updateAllTournamentProvinces'],
+  ['TournamentService', 'updateTournamentPoints'],
   ['SpireService', 'getData'],
   ['SpireService', 'updateMap'],
 ];

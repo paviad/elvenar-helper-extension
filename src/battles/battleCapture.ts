@@ -9,6 +9,7 @@ import {
   BattleReward,
   BattleUnitRecord,
   SpireCircumstance,
+  TOURNAMENT_POINTS,
   TournamentCircumstance,
   WorldMapCircumstance,
 } from './battleRecord';
@@ -125,6 +126,10 @@ export interface BattleLogContext {
   spire?: { mapId?: string; level?: number };
   /** By battle id. */
   pending?: Record<string, PendingBattle>;
+  /** The fellowship's tournament score as the game last gave it, and when. */
+  fellowshipTotal?: { value: number; at: number };
+  /** The fight last paid when the world map opened, which the score that comes with it belongs to. */
+  lastSettled?: { id: string; at: number };
 }
 
 const PROVINCE_INFO_KEPT = 12;
@@ -204,9 +209,6 @@ export const armiesOf = (state: BattleStateVO | undefined) => {
   return { player, enemy, squadSize: squadSize || undefined };
 };
 
-/** What a tournament encounter pays, and nothing else does. */
-const TOURNAMENT_POINTS = 'tournamentPoints';
-
 /**
  * A fight taken for the tournament's but paid without tournament points was a world map fight in
  * the same province: the tournament's provinces are the world map's own. The payment settles it,
@@ -224,6 +226,39 @@ export const withKindFromRewards = (record: BattleRecord): BattleRecord => {
   }
   const { tournament: _, ...rest } = record;
   return { ...rest, kind: 'worldMap', worldMap: { good: goodAt(record.r, record.q) } };
+};
+
+const pointsIn = (rewards: RewardVO[] | undefined) =>
+  (rewards ?? []).filter((r) => r.type === TOURNAMENT_POINTS).reduce((sum, r) => sum + (r.amount ?? 0), 0);
+
+/**
+ * A tournament fight's points as the answer lists them: the encounter's and the province round's
+ * apart. The two are kept apart because the score the game credits is not always their sum.
+ */
+export const withTournamentPoints = (
+  record: BattleRecord,
+  result: EncounterResultVO | undefined,
+  fellowshipTotal: number | undefined,
+): BattleRecord => {
+  if (!record.tournament || !result) {
+    return record;
+  }
+  const encounterPoints = pointsIn(result.encounterRewards);
+  const provincePoints = pointsIn(result.provinceRewards);
+  return {
+    ...record,
+    tournament: {
+      ...record.tournament,
+      ...(encounterPoints || provincePoints ? { encounterPoints, provincePoints } : {}),
+      ...(fellowshipTotal !== undefined ? { fellowshipTotal } : {}),
+    },
+  };
+};
+
+/** The fellowship's tournament score in a batch of answers, when the game sent it. */
+export const fellowshipTotalIn = (data: unknown): number | undefined => {
+  const value = typeof data === 'number' ? data : (data as { points?: unknown } | undefined)?.points;
+  return typeof value === 'number' ? value : undefined;
 };
 
 export const rewardsOf = (result: EncounterResultVO | undefined): BattleReward[] | undefined => {

@@ -13,6 +13,7 @@ import {
   BattleResultVO,
   buildRecord,
   EncounterResultVO,
+  fellowshipTotalIn,
   isTournamentFight,
   outcomeOf,
   PendingBattle,
@@ -24,6 +25,7 @@ import {
   withoutPending,
   withPending,
   withProvinceInfo,
+  withTournamentPoints,
 } from './battleCapture';
 import { putBattles, readRecentBattles } from './battleLogStore';
 import { BattleKind, BattleRecord } from './battleRecord';
@@ -288,21 +290,32 @@ export const processInstantBattle = async (
   const batchHasTournament = responses.some((e) => e.requestClass === 'TournamentService');
   const tournament = isTournamentFight(contextOf(account), r, q, batchHasTournament, account.worldMap?.incomplete);
   const basics = await recordBasics(account, now);
-  await store(account, [
-    buildRecord({
-      result,
-      at: now,
-      mode: 'instant',
-      r,
-      q,
-      encounterIndex,
-      ...provinceCircumstance(account, r, q, responses, tournament),
-      ...basics,
-      playerSquadSize: contextOf(account).provinceInfo?.[hexKey(r, q)]?.playerSquadSize,
-      // The answer pays the fight there and then, and nothing when it was lost.
-      rewards: rewardsOf(result.encounter_result) ?? [],
-    }),
-  ]);
+  await store(
+    account,
+    [
+      buildRecord({
+        result,
+        at: now,
+        mode: 'instant',
+        r,
+        q,
+        encounterIndex,
+        ...provinceCircumstance(account, r, q, responses, tournament),
+        ...basics,
+        playerSquadSize: contextOf(account).provinceInfo?.[hexKey(r, q)]?.playerSquadSize,
+        // The answer pays the fight there and then, and nothing when it was lost.
+        rewards: rewardsOf(result.encounter_result) ?? [],
+      }),
+    ].map(
+      (record) =>
+        record &&
+        withTournamentPoints(
+          record,
+          result.encounter_result,
+          fellowshipTotalIn(find(responses, 'TournamentService', 'updateTournamentPoints')),
+        ),
+    ),
+  );
 };
 
 /**
@@ -534,6 +547,41 @@ export const processBattleSettled = async (
     )
     .at(-1);
   if (unpaid) {
-    await store(account, [withKindFromRewards({ ...unpaid, rewards })]);
+    // The fellowship's score comes in the same batch, before or after this answer.
+    const total = contextOf(account).fellowshipTotal;
+    const fresh = total && now - total.at < SCORE_WITH_PAYMENT_MS ? total.value : undefined;
+    account.battleLogContext = { ...contextOf(account), lastSettled: { id: unpaid.id, at: now } };
+    await store(account, [withTournamentPoints(withKindFromRewards({ ...unpaid, rewards }), reward, fresh)]);
+  }
+};
+
+/** How far apart a payment and the fellowship score sent with it can be read. */
+const SCORE_WITH_PAYMENT_MS = 5000;
+
+/**
+ * The fellowship's tournament score, which the game sends after every tournament fight it pays.
+ * An Auto fight's answer carries it and is recorded with it; a fight paid when the world map opens
+ * gets it here, when it comes after the payment.
+ */
+export const processBattleFellowshipTotal = async (
+  responses: ElvenarRequestResponseEntry[],
+  sharedInfo: ExtensionSharedInfo,
+): Promise<void> => {
+  const account = getAccountBySessionId(sharedInfo.sessionId);
+  const accountId = account?.cityQuery?.accountId;
+  const value = fellowshipTotalIn(find(responses, 'TournamentService', 'updateTournamentPoints'));
+  if (!account || !accountId || value === undefined) {
+    return;
+  }
+  const now = Date.now();
+  const context = contextOf(account);
+  account.battleLogContext = { ...context, fellowshipTotal: { value, at: now } };
+  const settled = context.lastSettled;
+  if (!settled || now - settled.at >= SCORE_WITH_PAYMENT_MS) {
+    return;
+  }
+  const record = (await readRecentBattles(accountId, 2)).find((b) => b.id === settled.id);
+  if (record?.tournament && record.tournament.fellowshipTotal === undefined) {
+    await store(account, [{ ...record, tournament: { ...record.tournament, fellowshipTotal: value } }]);
   }
 };

@@ -7,6 +7,7 @@ import {
   fightHealthBoost,
   HEALTH,
   STRENGTH,
+  TOURNAMENT_POINTS,
   unitsKilled,
   unitsLost,
 } from './battleRecord';
@@ -102,10 +103,16 @@ export const buildingLabel = (labels: LabelContext, id: string | undefined) =>
 export const rewardLabel = (labels: LabelContext, reward: Pick<BattleReward, 'type' | 'subType'>) => {
   // The game files ranking points under a "global" subtype, which says nothing to the player.
   if (reward.type === 'ranking' && (!reward.subType || reward.subType === 'global')) return 'Ranking points';
+  // What a fight's answer lists, which can be more than the score the game credits; said so by the name.
+  if (reward.type === TOURNAMENT_POINTS) return 'Tournament points (as listed)';
   return reward.subType
     ? `${humanise(reward.type)}: ${labels.goodsNames[reward.subType] || humanise(reward.subType)}`
     : humanise(reward.type);
 };
+
+/** Why the tournament points the log adds up are not the player's score, for a tooltip beside them. */
+export const TOURNAMENT_POINTS_NOTE =
+  "The tournament points the game listed for each fight: the encounter's and the province round's. The score the game credits can be lower; the fellowship's tournament tab has the real one.";
 
 /** Signed coordinates written with a real minus sign, as the game's own labels are. */
 const signed = (n: number) => (n < 0 ? `−${-n}` : String(n));
