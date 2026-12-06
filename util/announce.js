@@ -21,6 +21,7 @@ const path = require('path');
 
 const NOT_YET = 3;
 const DISCORD_LIMIT = 2000;
+const GITHUB_POST_DELAY_SECONDS = 60;
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -149,6 +150,7 @@ const publishGithubRelease = () => {
   );
   if (after.isDraft) throw new Error(`${tag} is still a draft after publishing it.`);
   console.log(`   ✅ Published: ${after.url}`);
+  return true;
 };
 
 const postDiscord = async () => {
@@ -187,10 +189,16 @@ const postDiscord = async () => {
       console.log(`\n⏳ Chrome has not published ${version} yet. Nothing else was done.`);
       process.exit(NOT_YET);
     }
-    publishGithubRelease();
+    const justPublished = publishGithubRelease() === true;
     if (noDiscord) {
       console.log('\n[3/3] Discord\n   Skipped (--no-discord).');
     } else {
+      if (justPublished && !record.discordMessageId) {
+        // GitHub's own webhook posts the release to the same channel a few seconds after it is
+        // published; let that land first, so the announcement follows it.
+        console.log(`\n   Waiting ${GITHUB_POST_DELAY_SECONDS} s for GitHub's release post to reach Discord first...`);
+        await new Promise((resolve) => setTimeout(resolve, GITHUB_POST_DELAY_SECONDS * 1000));
+      }
       await postDiscord();
     }
     console.log(dryRun ? '\n✅ Dry run complete; nothing was changed.' : `\n✅ [SUCCESS] ${version} is announced.`);
