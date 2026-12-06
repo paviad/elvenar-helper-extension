@@ -55,6 +55,7 @@ const lookups = {
     '600': { cityentityId: 'B_Pet_Twilight_10', stage: 10 },
   },
   potionBoosts: { pe_303: 20 },
+  sources: {} as Record<string, number>,
   unitTypeIds: ['hb_lr_5', 'mc_ma_4'],
   now: NOW,
 };
@@ -142,7 +143,17 @@ describe('resolveBoosts', () => {
     });
   });
 
-  it('values a potion at the strength the cauldron lists for it', () => {
+  it('values a potion at its source, as the game does, rather than what the cauldron lists', () => {
+    // A player's Mercenaries' Morale Boost: the cauldron listed 22.8%, the game gave 69.1%.
+    const [boost] = resolveBoosts([{ confId: 303, actionId: 'strength_increase', level: 1, type: 'cauldron' }], {
+      ...lookups,
+      potionBoosts: { pe_303: 22.8 },
+      sources: { pe_303: 0.691 },
+    });
+    expect(boost).toMatchObject({ source: 'potion', value: 0.691 });
+  });
+
+  it('falls back to what the cauldron lists for a potion whose source is not known', () => {
     const [boost] = resolveBoosts(
       [{ confId: 303, actionId: 'strength_increase', level: 1, type: 'cauldron' }],
       lookups,

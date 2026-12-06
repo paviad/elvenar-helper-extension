@@ -80,6 +80,11 @@ export interface BoostLookups {
   entityTypes: Record<string, { cityentityId: string; level?: number; stage?: number }>;
   /** Potion effect strengths by potion effect id (`pe_303`), as the cauldron last listed them. */
   potionBoosts: Record<string, number>;
+  /**
+   * The game's effect sources by name, as `EffectsService` gives them: an effect whose config names
+   * a source (a potion's `pe_317`) is worth its listed value times the source's.
+   */
+  sources: Record<string, number>;
   /** The player's unit types in the fight. */
   unitTypeIds: string[];
   now: number;
@@ -102,7 +107,18 @@ const valueOf = (
   config: BattleEffectConfig | undefined,
   source: BoostSource,
   potionBoosts: Record<string, number>,
+  sources: Record<string, number>,
 ): number | undefined => {
+  // As the game reckons it: a config with a source is its value, at level 1 when it has only that
+  // one, times the source's. A potion's own strength is its source's, not what the cauldron lists.
+  if (config?.source && sources[config.source] !== undefined) {
+    const keys = Object.keys(config.values ?? {});
+    const listed = keys.length === 1 && keys[0] === '1' ? config.values!['1'] : config.values?.[String(effect.level)];
+    if (listed !== undefined) {
+      return Math.round(listed * sources[config.source] * 1e6) / 1e6;
+    }
+  }
+  // Without the source, the cauldron's listing is the best there is, though it can fall short.
   if (source === 'potion' && config?.source && potionBoosts[config.source] !== undefined) {
     return asFraction(potionBoosts[config.source]);
   }
@@ -144,7 +160,7 @@ export const resolveBoosts = (effects: ActiveBattleEffect[], lookups: BoostLooku
         origin: entity?.cityentityId,
         level: effect.level || entity?.level || undefined,
         stage: effect.stage || entity?.stage || undefined,
-        value: valueOf(effect, config, source, lookups.potionBoosts),
+        value: valueOf(effect, config, source, lookups.potionBoosts, lookups.sources),
         appliesTo: targets?.length ? lookups.unitTypeIds.filter((id) => targets.includes(id)) : undefined,
         remainingSeconds:
           effect.endTime !== undefined ? Math.max(0, Math.round((effect.endTime - lookups.now) / 1000)) : undefined,

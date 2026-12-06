@@ -7,6 +7,8 @@ import { clearStorage, stored } from '../testing/fakeStorage';
 import { BattleUnitVO } from './battleCapture';
 import { battleLogIndexKey, readBattleLog } from './battleLogStore';
 import {
+  processBattleEffectsAtStartup,
+  processBattleEffectSources,
   processBattleEffectsUpdate,
   processBattleFellowshipTotal,
   processBattleProvinceInformation,
@@ -519,6 +521,46 @@ describe('the spire', () => {
     });
     expect(account.battleLogContext?.pending).toEqual({});
   });
+});
+
+it('values a potion at its effect source, from startup and the updates after', async () => {
+  await saveBattleEffectConfigs([
+    {
+      effectId: 317,
+      action: 'increase_troops_health',
+      targets: ['hb_lr_5'],
+      values: { '1': 1 },
+      type: 'potion_effect',
+      source: 'pe_317',
+    } as unknown as Effect,
+  ]);
+  await processBattleEffectsAtStartup(
+    [
+      entry('StartupService', 'getData', {
+        effects: [{ confId: 317, actionId: 'increase_troops_health', level: 1, type: 'cauldron', remainingTime: 3600 }],
+      }),
+      entry('EffectsService', 'getAllSources', [
+        { name: 'pe_317', value: 0.5 },
+        { name: 'squadSize', value: 1000 },
+      ]),
+    ],
+    sharedInfo,
+  );
+  await processBattleEffectSources(
+    [entry('EffectsService', 'updateSources', [{ name: 'pe_317', value: 0.691 }])],
+    sharedInfo,
+  );
+  expect(account.battleLogContext?.sources).toEqual({ pe_317: 0.691, squadSize: 1000 });
+
+  await run(
+    processInstantBattle,
+    'BattlefieldService',
+    'instantBattle',
+    [4, -2, 3, []],
+    [entry('BattlefieldService', 'instantBattle', { battleId: 6, state: { winnerBit: 1, unitsOrder: armies } })],
+  );
+  const [record] = await readBattleLog(ACCOUNT_ID);
+  expect(record.boosts).toEqual([expect.objectContaining({ source: 'potion', effectId: 317, value: 0.691 })]);
 });
 
 it('records the same fight once when its answer comes twice', async () => {

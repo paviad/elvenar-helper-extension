@@ -97,7 +97,14 @@ const recordBasics = async (account: AccountData, now: number) => {
   return {
     chapter: account.cityQuery?.chapter,
     boostsFor: (unitTypeIds: string[]) =>
-      resolveBoosts(effects, { configs, entityTypes, potionBoosts, unitTypeIds, now }),
+      resolveBoosts(effects, {
+        configs,
+        entityTypes,
+        potionBoosts,
+        sources: contextOf(account).sources ?? {},
+        unitTypeIds,
+        now,
+      }),
   };
 };
 
@@ -154,7 +161,39 @@ export const processBattleEffectsAtStartup = async (
   const account = getAccountBySessionId(sharedInfo.sessionId);
   const startup = find<{ effects?: EffectVO[] }>(responses, 'StartupService', 'getData');
   if (account && startup) {
-    account.battleLogContext = { ...contextOf(account), effects: toActiveBattleEffects(startup.effects, Date.now()) };
+    account.battleLogContext = {
+      ...contextOf(account),
+      effects: toActiveBattleEffects(startup.effects, Date.now()),
+      sources: sourcesIn(find(responses, 'EffectsService', 'getAllSources')) ?? contextOf(account).sources,
+    };
+  }
+};
+
+interface EffectSourceVO {
+  name?: string;
+  value?: number;
+}
+
+const sourcesIn = (data: unknown): Record<string, number> | undefined =>
+  Array.isArray(data)
+    ? Object.fromEntries(
+        (data as EffectSourceVO[])
+          .filter((s) => typeof s.name === 'string' && typeof s.value === 'number')
+          .map((s) => [s.name!, s.value!]),
+      )
+    : undefined;
+
+/** The game sends the effect sources that changed, such as a potion's when one is drunk. */
+export const processBattleEffectSources = async (
+  responses: ElvenarRequestResponseEntry[],
+  sharedInfo: ExtensionSharedInfo,
+  // eslint-disable-next-line @typescript-eslint/require-await
+): Promise<void> => {
+  const account = getAccountBySessionId(sharedInfo.sessionId);
+  const changed = sourcesIn(find(responses, 'EffectsService', 'updateSources'));
+  if (account && changed) {
+    const context = contextOf(account);
+    account.battleLogContext = { ...context, sources: { ...context.sources, ...changed } };
   }
 };
 

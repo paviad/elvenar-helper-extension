@@ -126,6 +126,8 @@ export interface BattleLogContext {
   spire?: { mapId?: string; level?: number };
   /** By battle id. */
   pending?: Record<string, PendingBattle>;
+  /** The game's effect sources by name, which a potion's strength is read from. */
+  sources?: Record<string, number>;
   /** The fellowship's tournament score as the game last gave it, and when. */
   fellowshipTotal?: { value: number; at: number };
   /** The fight last paid when the world map opened, which the score that comes with it belongs to. */
