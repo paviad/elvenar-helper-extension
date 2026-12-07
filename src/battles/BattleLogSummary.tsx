@@ -28,7 +28,7 @@ import { Filters, TOURNAMENT_POINTS_NOTE } from './battleColumns';
 import { battlesText, compactNumber, exchangeRatio, formatExchangeRatio, percentText } from './battleFormat';
 import { FigureWithBar, MeterBar, RingMeter, tabularNums } from './BattleLogVisuals';
 import { TOURNAMENT_POINTS } from './battleRecord';
-import { BattleSummary, lossPercentOf, SummaryGroup, Tally, winPercent } from './battleSummary';
+import { BattleSummary, lossPercentOf, sharePercent, SummaryGroup, Tally, winPercent } from './battleSummary';
 import {
   ACCENT_WIDTH,
   ACTIVE_ACCENT,
@@ -197,46 +197,108 @@ const isApplied = (filters: Filters, group: SummaryGroup) =>
   !!group.filters &&
   Object.entries(group.filters).every(([key, filter]) => JSON.stringify(filters[key]) === JSON.stringify(filter));
 
-const TABS: { key: keyof BattleSummary; label: string; groupLabel: string; note?: string }[] = [
-  { key: 'byKind', label: 'Kind', groupLabel: 'Kind' },
-  { key: 'byRound', label: 'Tournament rounds', groupLabel: 'Round' },
-  { key: 'bySpireWave', label: 'Spire', groupLabel: 'Floor and wave' },
+type ColumnSet = 'fights' | 'troops' | 'enemyTroops';
+
+const TABS: { key: keyof BattleSummary; label: string; groupLabel: string; columns: ColumnSet; note?: string }[] = [
+  { key: 'byKind', label: 'Kind', groupLabel: 'Kind', columns: 'fights' },
+  { key: 'byRound', label: 'Tournament rounds', groupLabel: 'Round', columns: 'fights' },
+  { key: 'bySpireWave', label: 'Spire', groupLabel: 'Floor and wave', columns: 'fights' },
   {
     key: 'byTroopType',
     label: 'Your troops',
     groupLabel: 'Troop',
-    note: 'Units sent and lost count only that troop; fights and wins count every fight it was in.',
+    columns: 'troops',
+    note: 'Squads counts every squad of the troop you sent, and the share is of all the squads you sent in the battles shown. Units sent and lost count only that troop; fights and wins count every fight it was in.',
+  },
+  {
+    key: 'byEnemyType',
+    label: 'Enemy troops',
+    groupLabel: 'Enemy',
+    columns: 'enemyTroops',
+    note: 'Squads counts every squad of the unit you faced, and the share is of all the enemy squads in the battles shown. Units and lost count only that unit; fights and wins count every fight it was in.',
   },
   {
     key: 'byEnemyClass',
     label: 'Enemy classes',
     groupLabel: 'Enemy class',
+    columns: 'fights',
     note: 'Every fight against at least one squad of the class, with your whole army counted.',
   },
-  { key: 'byDay', label: 'Days', groupLabel: 'Day' },
+  { key: 'byDay', label: 'Days', groupLabel: 'Day', columns: 'fights' },
 ];
 
-const HEADINGS = [
-  'Fights',
-  'Won',
-  'Win %',
-  'Sent',
-  'Healed',
-  'You lost',
-  'Your loss %',
-  'Enemy units',
-  'Enemy lost',
-  'Revive cost',
-];
+const bar = (key: string, value: number | undefined, colour: string) => (
+  <FigureWithBar key={key} text={percentText(value)} percent={value} colour={colour} height={SUMMARY_BAR_HEIGHT} />
+);
+
+/** The columns of each kind of breakdown, after the group's name: their headings, and the cells for a group. */
+const COLUMN_SETS: Record<ColumnSet, { headings: string[]; cells: (t: Tally, total: Tally) => React.ReactNode[] }> = {
+  fights: {
+    headings: [
+      'Fights',
+      'Won',
+      'Win %',
+      'Sent',
+      'Healed',
+      'You lost',
+      'Your loss %',
+      'Enemy units',
+      'Enemy lost',
+      'Revive cost',
+    ],
+    cells: (t) => [
+      t.fights.toLocaleString(),
+      t.won.toLocaleString(),
+      bar('win', winPercent(t), STATUS.good),
+      t.sent.toLocaleString(),
+      t.healed.toLocaleString(),
+      t.unitsLost.toLocaleString(),
+      bar('loss', lossPercentOf(t), STATUS.critical),
+      t.enemyUnits.toLocaleString(),
+      t.enemyLost.toLocaleString(),
+      t.reviveCost.toLocaleString(),
+    ],
+  },
+  troops: {
+    headings: ['Squads', 'Share of squads', 'Fights', 'Won', 'Win %', 'Units sent', 'You lost', 'Your loss %'],
+    cells: (t, total) => [
+      t.squads.toLocaleString(),
+      bar('share', sharePercent(t.squads, total.squads), ACTIVE_ACCENT),
+      t.fights.toLocaleString(),
+      t.won.toLocaleString(),
+      bar('win', winPercent(t), STATUS.good),
+      t.sent.toLocaleString(),
+      t.unitsLost.toLocaleString(),
+      bar('loss', lossPercentOf(t), STATUS.critical),
+    ],
+  },
+  enemyTroops: {
+    headings: ['Squads', 'Share of squads', 'Fights', 'Won', 'Win %', 'Units', 'Lost', 'Their loss %'],
+    cells: (t, total) => [
+      t.enemySquads.toLocaleString(),
+      bar('share', sharePercent(t.enemySquads, total.enemySquads), ACTIVE_ACCENT),
+      t.fights.toLocaleString(),
+      t.won.toLocaleString(),
+      bar('win', winPercent(t), STATUS.good),
+      t.enemyUnits.toLocaleString(),
+      t.enemyLost.toLocaleString(),
+      bar('loss', enemyLossPercentOf(t), STATUS.good),
+    ],
+  },
+};
 
 const GroupTable = ({
   groups,
   groupLabel,
+  columns,
+  total,
   filters,
   onApply,
 }: {
   groups: SummaryGroup[];
   groupLabel: string;
+  columns: ColumnSet;
+  total: Tally;
   filters: Filters;
   onApply: (group: SummaryGroup, applied: boolean) => void;
 }) => {
@@ -247,34 +309,7 @@ const GroupTable = ({
       </Typography>
     );
   }
-  const cells = (t: Tally): React.ReactNode[] => {
-    const win = winPercent(t);
-    const loss = lossPercentOf(t);
-    return [
-      t.fights.toLocaleString(),
-      t.won.toLocaleString(),
-      <FigureWithBar
-        key='win'
-        text={percentText(win)}
-        percent={win}
-        colour={STATUS.good}
-        height={SUMMARY_BAR_HEIGHT}
-      />,
-      t.sent.toLocaleString(),
-      t.healed.toLocaleString(),
-      t.unitsLost.toLocaleString(),
-      <FigureWithBar
-        key='loss'
-        text={percentText(loss)}
-        percent={loss}
-        colour={STATUS.critical}
-        height={SUMMARY_BAR_HEIGHT}
-      />,
-      t.enemyUnits.toLocaleString(),
-      t.enemyLost.toLocaleString(),
-      t.reviveCost.toLocaleString(),
-    ];
-  };
+  const { headings, cells } = COLUMN_SETS[columns];
   return (
     <Box sx={{ maxHeight: 360, overflow: 'auto' }}>
       <Table
@@ -294,7 +329,7 @@ const GroupTable = ({
       >
         <TableHead>
           <TableRow>
-            {[groupLabel, ...HEADINGS].map((h, i) => (
+            {[groupLabel, ...headings].map((h, i) => (
               <TableCell key={h} align={i ? 'right' : 'left'}>
                 {h}
               </TableCell>
@@ -324,7 +359,7 @@ const GroupTable = ({
                 >
                   {group.label}
                 </TableCell>
-                {cells(group.tally).map((cell, i) => (
+                {cells(group.tally, total).map((cell, i) => (
                   <TableCell key={i} align='right'>
                     {cell}
                   </TableCell>
@@ -405,6 +440,8 @@ export const BattleLogSummary = ({
         <GroupTable
           groups={summary[shown.key] as SummaryGroup[]}
           groupLabel={shown.groupLabel}
+          columns={shown.columns}
+          total={total}
           filters={filters}
           onApply={apply}
         />

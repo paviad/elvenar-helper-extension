@@ -14,6 +14,10 @@ export interface Tally {
   enemyUnits: number;
   enemyLost: number;
   reviveCost: number;
+  /** The player's squads counted, one per slot in each fight. */
+  squads: number;
+  /** The enemy's squads counted. */
+  enemySquads: number;
 }
 
 export interface SummaryGroup {
@@ -42,6 +46,8 @@ export interface BattleSummary {
   byTroopType: SummaryGroup[];
   /** Per enemy class faced, with the player's whole army counted. */
   byEnemyClass: SummaryGroup[];
+  /** Per enemy unit type faced, with only that type's units and squads counted. */
+  byEnemyType: SummaryGroup[];
   byDay: SummaryGroup[];
 }
 
@@ -57,10 +63,17 @@ export const emptyTally = (): Tally => ({
   enemyUnits: 0,
   enemyLost: 0,
   reviveCost: 0,
+  squads: 0,
+  enemySquads: 0,
 });
 
-/** Adds one fight, counting only these of the player's units. */
-const add = (tally: Tally, record: BattleRecord, units: BattleUnitRecord[] = record.player) => {
+/** Adds one fight, counting only these of the player's units and these of the enemy's. */
+const add = (
+  tally: Tally,
+  record: BattleRecord,
+  units: BattleUnitRecord[] = record.player,
+  enemy: BattleUnitRecord[] = record.enemy,
+) => {
   tally.fights++;
   tally[record.outcome]++;
   for (const unit of units) {
@@ -69,10 +82,16 @@ const add = (tally: Tally, record: BattleRecord, units: BattleUnitRecord[] = rec
     tally.healed += unit.healed;
     tally.unitsLost += unitsLost(unit);
   }
-  tally.enemyUnits += record.enemy.reduce((n, u) => n + u.start, 0);
-  tally.enemyLost += record.enemy.reduce((n, u) => n + unitsLost(u), 0);
+  tally.squads += units.length;
+  tally.enemyUnits += enemy.reduce((n, u) => n + u.start, 0);
+  tally.enemyLost += enemy.reduce((n, u) => n + unitsLost(u), 0);
+  tally.enemySquads += enemy.length;
   tally.reviveCost += record.reviveCost ?? 0;
 };
+
+/** A part's share of a whole, as a percentage to one decimal. */
+export const sharePercent = (part: number, whole: number) =>
+  whole ? Math.round((part / whole) * 1000) / 10 : undefined;
 
 export const winPercent = (tally: Tally) =>
   tally.fights ? Math.round((tally.won / tally.fights) * 1000) / 10 : undefined;
@@ -82,18 +101,24 @@ export const lossPercentOf = (tally: Tally) =>
 /** Groups the fights by a key, keeping the groups in the order `order` gives. */
 const groupBy = (
   records: BattleRecord[],
-  keysOf: (record: BattleRecord) => { key: string; label: string; filters?: Filters; units?: BattleUnitRecord[] }[],
+  keysOf: (record: BattleRecord) => {
+    key: string;
+    label: string;
+    filters?: Filters;
+    units?: BattleUnitRecord[];
+    enemy?: BattleUnitRecord[];
+  }[],
   order: (a: SummaryGroup, b: SummaryGroup) => number,
 ) => {
   const groups = new Map<string, SummaryGroup>();
   for (const record of records) {
-    for (const { key, label, filters, units } of keysOf(record)) {
+    for (const { key, label, filters, units, enemy } of keysOf(record)) {
       let group = groups.get(key);
       if (!group) {
         group = { key, label, filters, tally: emptyTally() };
         groups.set(key, group);
       }
-      add(group.tally, record, units);
+      add(group.tally, record, units, enemy);
     }
   }
   return [...groups.values()].sort(order);
@@ -185,7 +210,7 @@ export const summarise = (records: BattleRecord[], labels: LabelContext): Battle
           filters: { troopTypes: valuesFilter(name) },
         }));
       },
-      byFightsDown,
+      (a, b) => b.tally.squads - a.tally.squads || a.label.localeCompare(b.label),
     ),
     byEnemyClass: groupBy(
       records,
@@ -196,6 +221,21 @@ export const summarise = (records: BattleRecord[], labels: LabelContext): Battle
           filters: { enemyClasses: valuesFilter(name) },
         })),
       byFightsDown,
+    ),
+    byEnemyType: groupBy(
+      records,
+      (r) => {
+        const byName = new Map<string, BattleUnitRecord[]>();
+        for (const unit of r.enemy) byName.set(unitName(unit), [...(byName.get(unitName(unit)) ?? []), unit]);
+        return [...byName.entries()].map(([name, enemy]) => ({
+          key: name,
+          label: name,
+          units: [],
+          enemy,
+          filters: { enemyTypes: valuesFilter(name) },
+        }));
+      },
+      (a, b) => b.tally.enemySquads - a.tally.enemySquads || a.label.localeCompare(b.label),
     ),
     byDay: groupBy(
       records,

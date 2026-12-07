@@ -1,5 +1,5 @@
 import { filterRecords, NO_LABELS } from './battleColumns';
-import { lossPercentOf, summarise, winPercent } from './battleSummary';
+import { lossPercentOf, sharePercent, summarise, winPercent } from './battleSummary';
 import { makeRecord, makeUnit } from './testRecords';
 
 describe('battle summary', () => {
@@ -59,8 +59,40 @@ describe('battle summary', () => {
     expect(archers.tally).toMatchObject({ fights: 1, sent: 10, unitsLost: 0 });
   });
 
+  it('counts the squads of each troop and of each enemy unit, and their shares', () => {
+    expect(summary.total).toMatchObject({ squads: 4, enemySquads: 3 });
+    expect(summary.byTroopType.map((g) => [g.label, g.tally.squads])).toEqual([
+      ['Sword Dancer', 3],
+      ['Archer', 1],
+    ]);
+    expect(sharePercent(3, summary.total.squads)).toBe(75);
+
+    const mixed = summarise(
+      [
+        makeRecord({
+          enemy: [
+            makeUnit({ slot: -6, name: 'Orc Archer', start: 20, end: 0 }),
+            makeUnit({ slot: -7, name: 'Orc Archer', start: 20, end: 5 }),
+            makeUnit({ slot: -8, name: 'Bandit', start: 30, end: 30 }),
+          ],
+        }),
+      ],
+      NO_LABELS,
+    );
+    const archers = mixed.byEnemyType.find((g) => g.label === 'Orc Archer')!;
+    expect(mixed.byEnemyType.map((g) => g.label)).toEqual(['Orc Archer', 'Bandit']);
+    expect(archers.tally).toMatchObject({ fights: 1, enemySquads: 2, enemyUnits: 40, enemyLost: 35, squads: 0 });
+    expect(sharePercent(archers.tally.enemySquads, mixed.total.enemySquads)).toBe(66.7);
+  });
+
   it('gives each group the filters that pick out its fights', () => {
-    for (const group of [...summary.byRound, ...summary.bySpireWave, ...summary.byDay, ...summary.byTroopType]) {
+    for (const group of [
+      ...summary.byRound,
+      ...summary.bySpireWave,
+      ...summary.byDay,
+      ...summary.byTroopType,
+      ...summary.byEnemyType,
+    ]) {
       expect(filterRecords(records, group.filters!, NO_LABELS)).toHaveLength(group.tally.fights);
     }
   });

@@ -79,7 +79,7 @@ export const BattleLog = () => (
       <ListItem>
         <ListItemText
           primary='Summary'
-          secondary='The tiles at the top add up the battles the filters leave: the win rate, units sent, your dead, healed and lost, your loss rate against that of the enemy, the exchange ratio (enemy units lost for each unit of yours lost), revive cost and rewards. The tabs break them down by kind, tournament round, spire floor and wave, your troops, the enemy classes faced and the day. Click a row there to show only those battles; click it again to undo.'
+          secondary='The tiles at the top add up the battles the filters leave: the win rate, units sent, your dead, healed and lost, your loss rate against that of the enemy, the exchange ratio (enemy units lost for each unit of yours lost), revive cost and rewards. The tabs break them down by kind, tournament round, spire floor and wave, your troops, the enemy troops and classes faced and the day. Your troops and Enemy troops count the squads of each unit and their share of all the squads, so you can see what you send and what you face most; like everything in the summary, they follow the filters. Click a row there to show only those battles; click it again to undo.'
         />
       </ListItem>
       <ListItem>

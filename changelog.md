@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Battle Log: squads by unit.** The Your troops summary now counts the squads you sent of each unit and their share of all your squads, and a new Enemy troops summary does the same for the units you faced. Like the rest of the summary, they follow the filters: one tournament, one spire, or anything else.
 - **Battle Log: potions at their real strength.** A potion's boost was taken from the cauldron's list of effects, which can be far below what the drunk potion gives: a Mercenaries' Morale Boost showed +22.8% where the game gave +69.1%. Potions are now valued as the game values them, for fights from now on.
 - **Battle Log: tournament points are marked as listed.** The points the Battle Log adds up are the ones the game listed for each fight, which can be more than the score it credits you; they are now labelled "as listed", the fellowship's tournament tab having the real score. Each tournament fight now keeps its encounter's and its round's points apart, and the fellowship's score straight after it, so a difference can be traced.
 - **Battle Log: surrendered fights are left out.** The log keeps the fights fought to the end, won or lost: a lost fight is one to learn from. Fights you surrender are no longer recorded, and those already in the log are not shown.
