@@ -8,4 +8,6 @@ export interface GoodDefinition {
   chain?: number;
   /** The set it belongs to - common, sentient, ascended - on goods only. */
   type?: string;
+  /** A Fellowship Adventure badge, which the game describes as "Gain this Badge (or Item) by...". */
+  badge?: boolean;
 }

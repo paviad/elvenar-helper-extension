@@ -1,7 +1,7 @@
 import { saveToStorage } from '../chrome/storage';
 import { AncientWonderPhase } from '../model/ancientWonderPhase';
 import { ArmyDetails } from '../model/armyDetails';
-import { Badges, Relics } from '../model/badges';
+import { Badges, pickBadges, Relics } from '../model/badges';
 import { BoostedGoods } from '../model/boostedGoods';
 import { CityEntity } from '../model/cityEntity';
 import { CultureBonus } from '../model/cultureBonus';
@@ -114,24 +114,7 @@ export async function processCityData(untypedJson: unknown, sharedInfo: Extensio
 
   const cityEntities = city_map.entities;
   const unlockedAreas = city_map.unlocked_areas;
-  const badges: Badges = {
-    badge_brewery: resources.resources.badge_brewery,
-    badge_carpenters: resources.resources.badge_carpenters,
-    badge_farmers: resources.resources.badge_farmers,
-    badge_blacksmith: resources.resources.badge_blacksmith,
-    golden_bracelet: resources.resources.golden_bracelet,
-    diamond_necklace: resources.resources.diamond_necklace,
-    elegant_statue: resources.resources.elegant_statue,
-    witch_hat: resources.resources.witch_hat,
-    druid_staff: resources.resources.druid_staff,
-    badge_wonderhelper: resources.resources.badge_wonderhelper,
-    badge_unit: resources.resources.badge_unit,
-    money_sack: resources.resources.money_sack,
-    arcane_residue: resources.resources.arcane_residue,
-    recycled_potion: resources.resources.recycled_potion,
-    enchanted_tiara: resources.resources.enchanted_tiara,
-    ghost_in_a_bottle: resources.resources.ghost_in_a_bottle,
-  };
+  const badges = await pickBadges(resources.resources);
   const relics: Relics = {
     relic_crystal: resources.resources.relic_crystal,
     relic_elixir: resources.resources.relic_elixir,

@@ -1,4 +1,4 @@
-import { getGoodsNames } from '../elvenar/getGoodsNames';
+import { getGoodDefinitions } from '../elvenar/getGoodsNames';
 
 export interface Badges {
   badge_brewery: number;
@@ -17,9 +17,14 @@ export interface Badges {
   recycled_potion: number;
   enchanted_tiara: number;
   ghost_in_a_bottle: number;
+  /** A badge newer than this list, which the game's goods file marks as one. */
+  [badge: string]: number;
 }
 
-export const badgeTypes: (keyof Badges)[] = [
+/** A badge's id. */
+export type BadgeId = keyof Badges & string;
+
+export const badgeTypes: BadgeId[] = [
   'badge_brewery',
   'badge_carpenters',
   'badge_farmers',
@@ -50,12 +55,21 @@ export interface Relics {
   relic_steel: number;
 }
 
+/** Every badge: those listed above, and any newer one the game's goods file marks as a badge. */
+export const getBadgeIds = async (): Promise<string[]> => {
+  const goods = await getGoodDefinitions();
+  return [...new Set<string>([...badgeTypes, ...goods.filter((good) => good.badge).map((good) => good.id)])];
+};
+
+/** The city's badges, picked out of its resources. */
+export const pickBadges = async (resources: Record<string, number | undefined>): Promise<Badges> => {
+  const ids = await getBadgeIds();
+  return Object.fromEntries(ids.map((id) => [id, resources[id]])) as Badges;
+};
+
 export const getBadgeMap = async (): Promise<Record<string, string>> => {
-  const goodsNames = await getGoodsNames();
-  const badgeMap: Record<string, string> = {};
-  badgeTypes.forEach((badgeType) => {
-    const displayName = goodsNames[badgeType] || badgeType;
-    badgeMap[badgeType] = displayName;
-  });
-  return badgeMap;
+  const goods = await getGoodDefinitions();
+  const names = Object.fromEntries(goods.map((good) => [good.id, good.name]));
+  const ids = await getBadgeIds();
+  return Object.fromEntries(ids.map((id) => [id, names[id] || id]));
 };

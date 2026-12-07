@@ -2,7 +2,7 @@
 import React, { useMemo } from 'react';
 import { Box, Button, Chip, IconButton, Paper, Tooltip, Typography } from '@mui/material';
 import { useAccount } from '../elvenar/useAccount';
-import { Badges, getBadgeMap } from '../model/badges';
+import { BadgeId, Badges, getBadgeMap } from '../model/badges';
 import { useTabStore } from '../util/tabStore';
 
 interface FaSummaryProps {
@@ -110,7 +110,7 @@ export const FaSummary: React.FC<FaSummaryProps> = ({
     if (accountId) clearImportedStock(accountId);
   };
 
-  const handleCopyNeeded = (title: string, data: Record<keyof Badges, { current: number; max: number }>) => {
+  const handleCopyNeeded = (title: string, data: Record<BadgeId, { current: number; max: number }>) => {
     const neededLines: string[] = [];
     const completedLines: string[] = [];
 
@@ -121,7 +121,7 @@ export const FaSummary: React.FC<FaSummaryProps> = ({
         return nameA.localeCompare(nameB);
       })
       .forEach(([badge, d]) => {
-        const badgeKey = badge as keyof Badges;
+        const badgeKey = badge;
         const myAvailable = badges?.[badgeKey] || 0;
         const myProducing = badgesInProduction[badgeKey]
           ? Object.values(badgesInProduction[badgeKey]).reduce((a, b) => a + b, 0) / 100
@@ -163,7 +163,7 @@ export const FaSummary: React.FC<FaSummaryProps> = ({
       .catch((err) => console.error('ElvenAssist: Failed to copy to clipboard:', err));
   };
 
-  const renderPanel = (title: string, data: Record<keyof Badges, { current: number; max: number }>, width: string) => (
+  const renderPanel = (title: string, data: Record<BadgeId, { current: number; max: number }>, width: string) => (
     <Paper variant='outlined' sx={{ p: 2, flex: width }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
         <Typography variant='h6' sx={{ fontWeight: 'bold' }}>
@@ -199,11 +199,11 @@ export const FaSummary: React.FC<FaSummaryProps> = ({
           const nameB = BADGE_MAP[badgeB] || badgeB;
           return nameA.localeCompare(nameB);
         })
-        .map(([badge, d]) => renderBadgeProgress(badge as keyof Badges, d))}
+        .map(([badge, d]) => renderBadgeProgress(badge, d))}
     </Paper>
   );
 
-  const renderBadgeProgress = (badgeName: keyof Badges, data: { current: number; max: number }) => {
+  const renderBadgeProgress = (badgeName: BadgeId, data: { current: number; max: number }) => {
     const myAvailable = badges?.[badgeName] || 0;
     const myProducing = badgesInProduction[badgeName]
       ? Object.values(badgesInProduction[badgeName]).reduce((a, b) => a + b, 0) / 100

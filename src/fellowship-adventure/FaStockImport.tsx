@@ -48,7 +48,7 @@ export const FaStockImport: React.FC<FaStockImportProps> = ({ onImportSuccess })
         if (lineMatch && currentOwnerName) {
           const badgeKey = lineMatch[2];
           const count = parseInt(lineMatch[3], 10);
-          currentBadges[badgeKey as keyof Badges] = count;
+          currentBadges[badgeKey] = count;
         }
       }
 

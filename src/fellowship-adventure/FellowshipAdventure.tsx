@@ -205,7 +205,7 @@ export function FellowshipAdventure() {
       const req = faRequirements[badge];
       const spriteInfo = badgeSpriteInfo[badge];
 
-      const storageValue = badges ? badges[badge as keyof Badges] || 0 : 0;
+      const storageValue = badges ? badges[badge] || 0 : 0;
       const value = (req.currentProgress / req.maxProgress) * 100;
 
       const totalValue = Math.round(value) + storageValue * 100;
