@@ -37,7 +37,7 @@ describe('battle summary', () => {
     expect(winPercent(summary.total)).toBe(66.7);
     expect(lossPercentOf(summary.total)).toBe(30);
     expect(summary.rewards).toEqual([
-      { type: 'tournament_points', subType: undefined, label: 'Tournament points', amount: 150, fights: 2 },
+      { type: 'tournament_points', subType: undefined, label: 'Tournament points', amount: 150, fights: 2, unsplit: 0 },
     ]);
   });
 
@@ -83,6 +83,21 @@ describe('battle summary', () => {
     expect(mixed.byEnemyType.map((g) => g.label)).toEqual(['Orc Archer', 'Bandit']);
     expect(archers.tally).toMatchObject({ fights: 1, enemySquads: 2, enemyUnits: 40, enemyLost: 35, squads: 0 });
     expect(sharePercent(archers.tally.enemySquads, mixed.total.enemySquads)).toBe(66.7);
+  });
+
+  it('counts the tournament fights recorded before their points were told apart', () => {
+    const summary = summarise(
+      [
+        makeRecord({ id: 'old', rewards: [{ type: 'tournamentPoints', amount: 78 }] }),
+        makeRecord({
+          id: 'new',
+          tournament: { round: 1, encounterPoints: 31, provincePoints: 47 },
+          rewards: [{ type: 'tournamentPoints', amount: 47 }],
+        }),
+      ],
+      NO_LABELS,
+    );
+    expect(summary.rewards).toEqual([expect.objectContaining({ amount: 125, fights: 2, unsplit: 1 })]);
   });
 
   it('gives each group the filters that pick out its fights', () => {

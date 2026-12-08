@@ -104,7 +104,7 @@ export const rewardLabel = (labels: LabelContext, reward: Pick<BattleReward, 'ty
   // The game files ranking points under a "global" subtype, which says nothing to the player.
   if (reward.type === 'ranking' && (!reward.subType || reward.subType === 'global')) return 'Ranking points';
   // What a fight's answer lists, which can be more than the score the game credits; said so by the name.
-  if (reward.type === TOURNAMENT_POINTS) return 'Tournament points (as listed)';
+  if (reward.type === TOURNAMENT_POINTS) return 'Tournament points';
   return reward.subType
     ? `${humanise(reward.type)}: ${labels.goodsNames[reward.subType] || humanise(reward.subType)}`
     : humanise(reward.type);
@@ -112,7 +112,13 @@ export const rewardLabel = (labels: LabelContext, reward: Pick<BattleReward, 'ty
 
 /** Why the tournament points the log adds up are not the player's score, for a tooltip beside them. */
 export const TOURNAMENT_POINTS_NOTE =
-  "The tournament points the game listed for each fight: the encounter's and the province round's. The score the game credits can be lower; the fellowship's tournament tab has the real one.";
+  "Only the province round's points go to your tournament score; the points the game also lists for the encounter itself do not. A fight's details show both.";
+
+/** A tournament fight recorded before the encounter's points were told apart, so its points count them too. */
+export const pointsUnsplit = (record: BattleRecord) =>
+  !!record.tournament &&
+  record.tournament.provincePoints === undefined &&
+  !!record.rewards?.some((r) => r.type === TOURNAMENT_POINTS);
 
 /** Signed coordinates written with a real minus sign, as the game's own labels are. */
 const signed = (n: number) => (n < 0 ? `−${-n}` : String(n));

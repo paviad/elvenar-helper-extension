@@ -247,14 +247,43 @@ export const withTournamentPoints = (
   }
   const encounterPoints = pointsIn(result.encounterRewards);
   const provincePoints = pointsIn(result.provinceRewards);
+  const split = encounterPoints || provincePoints;
+  // Only the province round's points go to the player's score (measured 2026-12-08: a fight listed
+  // at 31 + 47 raised the fellowship overview's score by 47), so the reward is those alone.
+  const rewards = split
+    ? record.rewards?.flatMap((r) =>
+        r.type !== TOURNAMENT_POINTS ? [r] : provincePoints ? [{ ...r, amount: provincePoints }] : [],
+      )
+    : record.rewards;
   return {
     ...record,
+    ...(rewards ? { rewards } : {}),
     tournament: {
       ...record.tournament,
       ...(encounterPoints || provincePoints ? { encounterPoints, provincePoints } : {}),
       ...(fellowshipTotal !== undefined ? { fellowshipTotal } : {}),
     },
   };
+};
+
+/**
+ * A tournament fight recorded with its points split but its reward still the sum of both, as the
+ * build before this rule recorded them, with the reward put right: the round's points alone.
+ */
+export const withCreditedPoints = (record: BattleRecord): BattleRecord => {
+  const t = record.tournament;
+  if (!t || t.provincePoints === undefined || t.encounterPoints === undefined) {
+    return record;
+  }
+  const both = t.encounterPoints + t.provincePoints;
+  const rewards = record.rewards?.flatMap((r) =>
+    r.type !== TOURNAMENT_POINTS || r.amount !== both || !t.encounterPoints
+      ? [r]
+      : t.provincePoints
+        ? [{ ...r, amount: t.provincePoints }]
+        : [],
+  );
+  return rewards ? { ...record, rewards } : record;
 };
 
 /** The fellowship's tournament score in a batch of answers, when the game sent it. */

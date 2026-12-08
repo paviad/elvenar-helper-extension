@@ -406,7 +406,7 @@ export const BattleLogSummary = ({
           {summary.rewards.map((r) => (
             <Tooltip
               key={`${r.type}|${r.subType ?? ''}`}
-              title={`From ${battlesText(r.fights)}.${r.type === TOURNAMENT_POINTS ? ` ${TOURNAMENT_POINTS_NOTE}` : ''}`}
+              title={`From ${battlesText(r.fights)}.${r.type === TOURNAMENT_POINTS ? ` ${TOURNAMENT_POINTS_NOTE}` : ''}${r.unsplit ? ` ${battlesText(r.unsplit)} of them, recorded before this was known, count the encounter's points too.` : ''}`}
             >
               <Chip
                 size='small'

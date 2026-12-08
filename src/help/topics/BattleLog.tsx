@@ -47,7 +47,7 @@ export const BattleLog = () => (
       <ListItem>
         <ListItemText
           primary='Rewards and revive cost'
-          secondary="What each fight paid and the diamonds the game asked to revive your losses. The game pays fights played on the battle screen only when the world map is next opened, so their rewards appear then. Tournament points are shown as the game listed them for each fight, the encounter's and the province round's apart, with the fellowship's score straight after; the score the game credits you can be lower, and the fellowship's tournament tab has the real one."
+          secondary="What each fight paid and the diamonds the game asked to revive your losses. The game pays fights played on the battle screen only when the world map is next opened, so their rewards appear then. Tournament points are the ones the game adds to your score: each province round's. The points it also lists for the encounter itself do not count; a fight's details show both, with the fellowship's score straight after it."
         />
       </ListItem>
       <ListItem>

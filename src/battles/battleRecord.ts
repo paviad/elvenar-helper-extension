@@ -62,9 +62,9 @@ export interface TournamentCircumstance {
   round?: number;
   /** The points this encounter promised before the player's boosts, when known. */
   basePoints?: number;
-  /** The tournament points the fight's answer listed for the encounter itself. */
+  /** The tournament points the fight's answer listed for the encounter itself, which the game does not add to the score. */
   encounterPoints?: number;
-  /** The tournament points it listed for the province's round, which the fight completed. */
+  /** The tournament points it listed for the province's round, which the fight completed: the ones the score counts. */
   provincePoints?: number;
   /**
    * The fellowship's tournament score as the game gave it straight after the fight was paid. Its

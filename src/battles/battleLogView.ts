@@ -1,4 +1,4 @@
-import { withKindFromRewards } from './battleCapture';
+import { withCreditedPoints, withKindFromRewards } from './battleCapture';
 import { readBattleLogMonths, readBattleMonths } from './battleLogStore';
 import { BattleRecord } from './battleRecord';
 
@@ -28,7 +28,7 @@ export const readBattleLogView = async (accountId: string, all: boolean): Promis
   // Fights recorded before the payment could correct their kind are corrected as they are read, and
   // surrenders recorded before they were left out of the log are not shown.
   return {
-    records: records.filter((r) => r.outcome !== 'surrendered').map(withKindFromRewards),
+    records: records.filter((r) => r.outcome !== 'surrendered').map((r) => withCreditedPoints(withKindFromRewards(r))),
     months,
     shown,
   };

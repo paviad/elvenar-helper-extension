@@ -1,5 +1,14 @@
-import { className, ColumnFilter, Filters, KIND_LABELS, LabelContext, rewardLabel, unitName } from './battleColumns';
-import { BattleRecord, BattleUnitRecord, unitsKilled, unitsLost } from './battleRecord';
+import {
+  className,
+  ColumnFilter,
+  Filters,
+  KIND_LABELS,
+  LabelContext,
+  pointsUnsplit,
+  rewardLabel,
+  unitName,
+} from './battleColumns';
+import { BattleRecord, BattleUnitRecord, TOURNAMENT_POINTS, unitsKilled, unitsLost } from './battleRecord';
 
 /** Fights and units added up over a set of fights. */
 export interface Tally {
@@ -34,6 +43,8 @@ export interface RewardTotal {
   label: string;
   amount: number;
   fights: number;
+  /** Tournament fights recorded before the encounter's points were told apart, which count them too. */
+  unsplit: number;
 }
 
 export interface BattleSummary {
@@ -155,9 +166,11 @@ export const summarise = (records: BattleRecord[], labels: LabelContext): Battle
         label: rewardLabel(labels, reward),
         amount: 0,
         fights: 0,
+        unsplit: 0,
       };
       entry.amount += reward.amount;
       entry.fights++;
+      if (reward.type === TOURNAMENT_POINTS && pointsUnsplit(record)) entry.unsplit++;
       rewards.set(key, entry);
     }
   }

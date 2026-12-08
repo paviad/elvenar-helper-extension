@@ -289,7 +289,7 @@ export const BattleLogDetails = ({ record, labels }: { record: BattleRecord; lab
   if (t && (t.encounterPoints !== undefined || t.fellowshipTotal !== undefined)) {
     const parts = [
       t.encounterPoints !== undefined &&
-        `${t.encounterPoints.toLocaleString()} for the encounter + ${(t.provincePoints ?? 0).toLocaleString()} for the round`,
+        `${(t.provincePoints ?? 0).toLocaleString()} for the round · ${t.encounterPoints.toLocaleString()} for the encounter, not counted`,
       t.fellowshipTotal !== undefined && `fellowship score after: ${t.fellowshipTotal.toLocaleString()}`,
     ].filter(Boolean);
     facts.push(['Tournament points', <span title={TOURNAMENT_POINTS_NOTE}>{parts.join(' · ')}</span>]);

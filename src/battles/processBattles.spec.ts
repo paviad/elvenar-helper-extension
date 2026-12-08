@@ -191,7 +191,8 @@ describe('instant fights on the world map and in the tournament', () => {
       chapter: 22,
       reviveCost: 4,
       rewards: [
-        { type: 'tournamentPoints', amount: 50 },
+        // Only the round's 30 go to the score, not the encounter's 20 (measured in the game).
+        { type: 'tournamentPoints', amount: 30 },
         { type: 'knowledge_points', amount: 1 },
       ],
       boosts: [{ source: 'ancient_wonder', origin: 'B_Humans_AW1_5', value: 0.11 }],
@@ -394,14 +395,19 @@ describe('fights on the battle screen', () => {
     await processBattleSettled(
       [
         entry('WorldMapService', 'fetchInitialWorldMapData', {
-          unlock_encounter_reward_vo: { r: -3, q: 5, encounterRewards: [{ type: 'tournamentPoints', amount: 44 }] },
+          unlock_encounter_reward_vo: {
+            r: -3,
+            q: 5,
+            encounterRewards: [{ type: 'tournamentPoints', amount: 31 }],
+            provinceRewards: [{ type: 'tournamentPoints', amount: 47 }],
+          },
         }),
       ],
       sharedInfo,
     );
     [record] = await readBattleLog(ACCOUNT_ID);
-    expect(record.rewards).toEqual([{ type: 'tournamentPoints', amount: 44 }]);
-    expect(record.tournament).toMatchObject({ encounterPoints: 44, provincePoints: 0 });
+    expect(record.rewards).toEqual([{ type: 'tournamentPoints', amount: 47 }]);
+    expect(record.tournament).toMatchObject({ encounterPoints: 31, provincePoints: 47 });
     expect(record.tournament?.fellowshipTotal).toBeUndefined();
 
     // The fellowship's score comes after the payment in the same batch.

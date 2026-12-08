@@ -50,6 +50,25 @@ it('leaves out surrenders recorded before they were left out of the log', async 
   expect(view.records.map((r) => r.id)).toEqual(['2026-11-14']);
 });
 
+it('counts only the round points of fights recorded with both in their reward', async () => {
+  await putBattles('a', [
+    {
+      ...fightIn('2026-12', '08'),
+      kind: 'tournament',
+      tournament: { round: 1, encounterPoints: 31, provincePoints: 47 },
+      rewards: [
+        { type: 'tournamentPoints', amount: 78 },
+        { type: 'knowledge_points', amount: 1 },
+      ],
+    },
+  ]);
+  const [record] = (await readBattleLogView('a', false)).records;
+  expect(record.rewards).toEqual([
+    { type: 'tournamentPoints', amount: 47 },
+    { type: 'knowledge_points', amount: 1 },
+  ]);
+});
+
 it('reads an empty log as empty', async () => {
   expect(await readBattleLogView('nobody', false)).toEqual({ records: [], months: [], shown: [] });
 });
