@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## v13.2.0
 - **Battle Log: squads by unit.** The Your troops summary now counts the squads you sent of each unit and their share of all your squads, and a new Enemy troops summary does the same for the units you faced. Like the rest of the summary, they follow the filters: one tournament, one spire, or anything else.
 - **Battle Log: potions at their real strength.** A potion's boost was taken from the cauldron's list of effects, which can be far below what the drunk potion gives: a Mercenaries' Morale Boost showed +22.8% where the game gave +69.1%. Potions are now valued as the game values them, for fights from now on.
 - **Battle Log: tournament points as the game counts them.** A tournament fight's points are now the ones the game adds to your score: the province round's. The points the game also lists for the encounter itself never count, and were added in before, so the total ran high. Each fight's details keep both, with the fellowship's score straight after. Fights recorded before still count both, and the summary says how many.
 - **Battle Log: surrendered fights are left out.** The log keeps the fights fought to the end, won or lost: a lost fight is one to learn from. Fights you surrender are no longer recorded, and those already in the log are not shown.
+- **Fellowship Adventure: new badges are counted.** A badge the game added after the extension's own list was left out of the summary and the badge stock, as if you had none. Every badge the game knows is now counted.
 
 ## v13.1.0
 - **Battle Log: saved filters.** Keep a way of looking at your battles under a name, such as "Spire losses": the filters, the columns shown and the sort. Pick it from Saved filters, beside Columns and filters, to see it again on any of your cities. One saved on This tournament or This spire follows the current one from week to week. See Help ▸ Battle Log.
